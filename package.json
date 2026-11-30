@@ -1,0 +1,11 @@
+{
+  "name": "playable-channel-specs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playable ad network channel specifications, creative guidelines, and engineering practices",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-index.mjs",
+    "check": "node scripts/build-index.mjs --check"
+  }
+}

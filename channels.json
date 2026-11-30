@@ -1,0 +1,2741 @@
+{
+  "schemaVersion": "1.1.0",
+  "generatedFrom": "channels/*.md",
+  "channelCount": 21,
+  "channels": [
+    {
+      "channelId": "applovin",
+      "displayName": "AppLovin",
+      "vendor": "AppLovin (AppDiscovery / MAX)",
+      "status": "active",
+      "protocolFamily": "mraid-with-analytics",
+      "campaignContext": {
+        "placementTypes": [
+          "standalone-playable",
+          "rewarded-video-iec",
+          "interstitial-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "AppDiscovery 后台按 Creative Set 组织素材：① 视频 + HTML Interactive Page（IEC）模式需配套上传全屏前贴视频（MP4/MOV/M4V，上限 1 GB / 60 秒，核心推荐 9:16 竖屏）；② 独立全屏 Playable 插屏/激励广告单元可直接投放单文件 HTML。HTML 产物无需内附缩略图；目标应用在 Campaign 层绑定，同时代码内必须向 mraid.open(storeUrl) 传入明确商店链接。"
+        },
+        "testingTools": [
+          {
+            "name": "AppLovin Playable Preview (Web)",
+            "url": "https://p.applov.in/playablePreview",
+            "usage": "拖入单个 .html 文件或填入 HTTPS 预览地址，在线校验 5 MB 体积上限、外部网络拦截、横竖屏 Rotate 切换及 CTA 点击反馈（提示“You have successfully clicked.”），并生成真机扫码二维码。"
+          },
+          {
+            "name": "AppLovin Playable Preview App (iOS / Android)",
+            "url": null,
+            "usage": "在 iOS App Store 或 Google Play 搜索安装官方 Playable Preview 应用，扫描 Web 预览器生成的二维码，在真实 AppLovin SDK WebView 容器中实测 MRAID 2.0 握手、系统静音同步、设备旋转与商店跳转。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "<name>.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "single-html-bytes",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "applovin",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "mraid",
+          "ALPlayableAnalytics"
+        ],
+        "ctaMethod": "mraid.open(storeUrl)",
+        "storeUrlSource": "bundle-store-destination",
+        "lifecycleSignals": {
+          "ready": "DISPLAYED (when viewable) + LOADED (if hasLoadingScreen)",
+          "started": "CHALLENGE_STARTED",
+          "complete": "CHALLENGE_SOLVED | CHALLENGE_FAILED",
+          "retry": "CHALLENGE_RETRY (only after failure)",
+          "progress": "CHALLENGE_PASS_25 | CHALLENGE_PASS_50 | CHALLENGE_PASS_75",
+          "endCardShown": "ENDCARD_SHOWN"
+        },
+        "hostEvents": {
+          "visibility": "mraid viewableChange / exposureChange / stateChange",
+          "audioVolume": "mraid audioVolumeChange",
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "discouraged",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "\\bmraid\\b",
+          "mraid\\.open\\s*\\("
+        ],
+        "forbiddenCodePatterns": [
+          "<script[^>]+src\\s*=\\s*[\"'][^\"']*mraid\\.js[\"']",
+          "<script[^>]+src\\s*=\\s*[\"']https?://",
+          "<link[^>]+href\\s*=\\s*[\"']https?://",
+          "(?:class|function|var|let|const)\\s+ALPlayableAnalytics\\b",
+          "window\\.ALPlayableAnalytics\\s*=",
+          "trackEvent\\s*\\(\\s*[\"']COMPLETED[\"']\\s*\\)"
+        ],
+        "notes": "静态预检器应核验：① 文件非 ZIP（头部非 0x50 0x4B）且原始字节数 <= 5,242,880 bytes；② 源码包含未混淆的明文 mraid 与 mraid.open( 调用；③ 不含 <script src=\"mraid.js\"> 及任何 http(s):// 外部资源标签；④ 若包含 ALPlayableAnalytics 调用，未自行声明/覆盖同名全局对象且未上报已废弃的 COMPLETED 事件。"
+      },
+      "reviewRedLines": [
+        "单文件 HTML 超过 5 MB（5,242,880 bytes）硬上限；外层套 ZIP 无法改变单文件 HTML 字节计量口径",
+        "运行时存在任何外部 HTTP/HTTPS 请求（fetch、XHR、WebSocket、CDN 脚本、远程字体或外部图片/音视频）",
+        "HTML 内手动引入 <script src=\"mraid.js\">、内联 mock mraid，或自行定义覆盖 window.ALPlayableAnalytics",
+        "首次用户真实点击/触摸前自动播放声音，或在容器隐藏/关闭后仍有残留音频输出",
+        "首次点击直接跳转商店（First-tap redirect）、无交互自动强跳，或在首次交互前提前启动失败倒计时",
+        "在 MRAID state 仍为 loading 时过早调用 MRAID API，或使用 window.location / <a href> 代替 mraid.open(storeUrl) 跳店",
+        "创意内部自行绘制关闭按钮（X）或跳过按钮，或未同时适配竖屏（Portrait）与横屏（Landscape）响应式布局"
+      ],
+      "evidence": {
+        "grade": "A",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "AppLovin — Creative Specs & Guidelines",
+            "url": "https://support.applovin.com/en/growth/promoting-your-apps/welcome-to-applovin/creative-specs-and-guidelines"
+          },
+          {
+            "title": "AppLovin — HTML Playable Analytics Integration",
+            "url": "https://support.applovin.com/en/growth/promoting-your-apps/welcome-to-applovin/playable-analytics-integration"
+          },
+          {
+            "title": "AppLovin — Creative Best Practices and Guidelines",
+            "url": "https://support.applovin.com/en/growth/promoting-your-apps/creatives/best-practices-and-guidelines"
+          },
+          {
+            "title": "AppLovin — Playable Preview & Validator",
+            "url": "https://p.applov.in/playablePreview"
+          }
+        ]
+      },
+      "docPath": "channels/applovin.md"
+    },
+    {
+      "channelId": "unity",
+      "displayName": "Unity Ads",
+      "vendor": "Unity (Unity Grow / Acquire / LevelPlay)",
+      "status": "active",
+      "protocolFamily": "mraid",
+      "campaignContext": {
+        "placementTypes": [
+          "standalone-playable",
+          "rewarded-video-iec",
+          "interstitial-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "Unity User Acquisition 后台通过 Creative Packs（创意包）投放，支持两种试玩模式：① Playable（独立试玩创意包，无需前贴视频）；② Video & Playable end card（需配套上传 15~60 秒 H.264 MP4 视频，推荐同时上传 16:9 横屏与 9:16 竖屏视频以最大化覆盖）。Playable 产物自身为单文件 index.html，无附属封面文件；商店跳转需向 mraid.open(storeUrl) 传入明确链接并与后台 Campaign App 一致。"
+        },
+        "testingTools": [
+          {
+            "name": "Ad Testing for Unity Ads (iOS / Android App)",
+            "url": "https://docs.unity.com/en-us/grow/acquire/creatives/playable/testing",
+            "usage": "在 iOS App Store 或 Google Play 安装官方 Ad Testing 应用；将单文件 .html 上传至 Unity UA 后台（或部署到支持 HTTPS、.html 后缀且配置 Access-Control-Allow-Origin: * 的服务器）生成二维码，用真机扫码实测后台预加载等待（viewableChange）、横竖屏旋转、音量响应与 mraid.open 跳店。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "index.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "single-html-bytes",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "mraid",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "mraid"
+        ],
+        "ctaMethod": "mraid.open(storeUrl)",
+        "storeUrlSource": "bundle-store-destination",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "mraid viewableChange / exposureChange / stateChange",
+          "audioVolume": "mraid audioVolumeChange",
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "\\bmraid\\b",
+          "mraid\\.open\\s*\\(",
+          "viewableChange|exposureChange"
+        ],
+        "forbiddenCodePatterns": [
+          "<script[^>]+src\\s*=\\s*[\"'][^\"']*mraid\\.js[\"']",
+          "<script[^>]+src\\s*=\\s*[\"']https?://",
+          "<link[^>]+href\\s*=\\s*[\"']https?://",
+          "window\\.location\\s*="
+        ],
+        "notes": "静态预检器应核验：① 单文件 HTML（非 ZIP 归档）且原始字节数 <= 5,242,880 bytes（若大于 2 MB 可给出弱网加载优化提示 info/warning，超过 5 MB 报 error）；② 源码含未混淆的明文 mraid、mraid.open( 及可见性事件监听（viewableChange 或 exposureChange）；③ 未写死引入 <script src=\"mraid.js\"> 或任何远程 http(s):// 资源；④ 无 window.location 强跳。"
+      },
+      "reviewRedLines": [
+        "单文件 HTML 超过 5 MB（5,242,880 bytes）上限，或拆分为多文件目录 / ZIP 包提交",
+        "未等待 MRAID ready 及 viewableChange(true) 就提前启动动画、倒计时或音频（视频播放期后台预加载偷跑必拒）",
+        "运行时依赖 fetch / XMLHttpRequest 拉取外部素材、引用外部 CDN 脚本或自行发起带设备标识的归因请求",
+        "在 HTML 中引入外部 <script src=\"mraid.js\"> 导致 404 或覆盖 Unity WebView 原生注入的 MRAID 3.0 对象",
+        "首次点击直接跳店（First-tap redirect）、未经用户点击自动调用 mraid.open 强跳，或遮挡容器原生关闭按钮",
+        "未同时支持竖屏（Portrait）与横屏（Landscape）动态响应式重排，或混淆器加密了 mraid.open 字面量"
+      ],
+      "evidence": {
+        "grade": "A",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Unity Ads — Playable Asset Specifications",
+            "url": "https://docs.unity.com/en-us/grow/acquire/creatives/playable/specifications"
+          },
+          {
+            "title": "Unity Ads — Testing Playable Creatives (Ad Testing App)",
+            "url": "https://docs.unity.com/en-us/grow/acquire/creatives/playable/testing"
+          },
+          {
+            "title": "Unity Ads — Creative Packs Overview",
+            "url": "https://docs.unity.com/en-us/grow/acquire/creatives/creative-packs"
+          }
+        ]
+      },
+      "docPath": "channels/unity.md"
+    },
+    {
+      "channelId": "ironsource",
+      "displayName": "ironSource",
+      "vendor": "Unity (ironSource Exchange / LevelPlay)",
+      "status": "legacy-compat",
+      "protocolFamily": "mraid",
+      "campaignContext": {
+        "placementTypes": [
+          "interstitial-playable",
+          "rewarded-video-iec",
+          "standalone-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "重要演进：ironSource Ads 独立直投需求端（Direct Demand）已于 2026-04-30 正式下线，常规买量直投已全面迁入 Unity Ads / LevelPlay 后台（请使用 unity 渠道规范）。当前 ironsource 规格仅面向程序化 DSP 采买 ironSource Exchange（iSX）MRAID 2.0 流量或需要显式声明 <script src=\"mraid.js\"></script> 的存量聚合工作流；前贴视频或附属素材要求取决于买方 DSP 的广告单元配置。"
+        },
+        "testingTools": [
+          {
+            "name": "Ad Testing for Unity Ads / LevelPlay",
+            "url": "https://docs.unity.com/en-us/grow/acquire/creatives/playable/testing",
+            "usage": "若实际投放入口已迁入 Unity Grow / Acquire 直投后台，请改用 unity 渠道包并通过 Unity 官方 Ad Testing 真机应用扫码验收。"
+          },
+          {
+            "name": "Buyer DSP MRAID 2.0 Sandbox & iSX Test Stream",
+            "url": null,
+            "usage": "若通过外部程序化 DSP 竞价投放 ironSource Exchange (iSX) MRAID 流量，须在对应买方 DSP 的 MRAID 2.0 预览环境与真机测试流中核验 <script src=\"mraid.js\"> 拦截注入、mraid.getMaxSize() 尺寸读取及 4 MB 下载总字节限制。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "<name>.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [
+          "mraid.js"
+        ],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 4194304,
+        "recommendedTargetBytes": 4000000,
+        "sizeAccountingBasis": "downloaded-assets-and-code",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "mraid",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "mraid"
+        ],
+        "ctaMethod": "mraid.open(storeUrl)",
+        "storeUrlSource": "bundle-store-destination",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "mraid viewableChange / exposureChange / stateChange",
+          "audioVolume": "mraid audioVolumeChange",
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "<script[^>]+src\\s*=\\s*[\"']mraid\\.js[\"'][^>]*>\\s*</script>",
+          "\\bmraid\\b",
+          "mraid\\.open\\s*\\("
+        ],
+        "forbiddenCodePatterns": [
+          "\\bdapi\\.openStoreUrl\\b",
+          "DAPI_AD:",
+          "\\bwindow\\.top\\b",
+          "<script[^>]+src\\s*=\\s*[\"']https?://",
+          "<link[^>]+href\\s*=\\s*[\"']https?://"
+        ],
+        "notes": "静态预检器应核验：① 面向 iSX 流量按 <= 4,194,304 bytes（4 MB）严格卡控（兼容历史工具链可设 4~5 MB warning、> 5 MB error）；② <head> 显式包含相对路径 <script src=\"mraid.js\"></script> 且包内未内联 mock mraid 实现；③ 拦截已淘汰的 dapi.* / DAPI_AD: 样板代码、拦截访问 window.top（在 iSX 容器内会触发跨域报错）、拦截第三方阻塞式监测像素。"
+      },
+      "reviewRedLines": [
+        "仍按已于 2026-04-30 下线的旧版 ironSource Ads 直投后台与私有 DAPI（dapi.openStoreUrl）规则准备新建直投活动",
+        "面向 ironSource Exchange（iSX）MRAID 流量时，下载到设备的全部代码与素材总量超过 4 MB（4,194,304 bytes）硬上限",
+        "遗漏宿主拦截所需的 <script src=\"mraid.js\"></script> 标签，或反之将本地 mock mraid.js 代码打包进交付产物",
+        "在代码内访问 window.top 对象（iSX 沙盒明确禁止，直接抛异常），或植入 IAS / DoubleVerify 等实时阻塞式监测像素（blocking pixels）",
+        "自行绘制关闭按钮或倒计时（由 ironSource 容器统一渲染），或在无用户交互时自动调用 mraid.open 强跳商店"
+      ],
+      "evidence": {
+        "grade": "A",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Unity / ironSource — Guide for ironSource Ads Direct Demand Sunset",
+            "url": "https://docs.unity.com/en-us/grow/is-ads/ironsource-ads-sunset"
+          },
+          {
+            "title": "ironSource Exchange — MRAID Specifications and Guidelines",
+            "url": "https://docs.unity.com/grow/en-us/is-ads/user-acquisition/ironsource-exchange/mraid-specifications-guidelines"
+          }
+        ]
+      },
+      "docPath": "channels/ironsource.md"
+    },
+    {
+      "channelId": "liftoff",
+      "displayName": "Liftoff",
+      "vendor": "Liftoff (Liftoff Accelerate DSP)",
+      "status": "active",
+      "protocolFamily": "mraid",
+      "campaignContext": {
+        "placementTypes": [
+          "standalone-playable",
+          "rewarded-video-iec",
+          "interstitial-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "Liftoff Accelerate DSP 同时支持独立试玩（Standalone / Interstitial Playable）与激励视频后互动尾卡（Rewarded Video + IEC 及 Triple-Page Ads 多页串联形态）。在跨外部 Exchange 的 OpenRTB 竞价中，仅含 video 对象的纯视频激励版位必须依赖同组配套视频（16:9 与 9:16 MP4/MOV，源文件上限可达 300 MB，推荐 30–60 MB、15–60s）加互动尾卡参竞；而同时声明 banner + video 且允许交互属性（OpenRTB attr 13）的全屏版位可直接投放独立 MRAID 单文件 HTML。无需包内缩略图附属文件。"
+        },
+        "testingTools": [
+          {
+            "name": "Liftoff Accelerate Campaign / Creative Preview",
+            "url": "https://liftoff.io/",
+            "usage": "通过客户经理（AM）或 Liftoff Accelerate 客户门户上传单文件 HTML 后，在平台预览链接与测试设备中验证横竖屏自适应渲染、MRAID 就绪时序与商店跳转追踪。"
+          },
+          {
+            "name": "Vungle Exchange MRAID 2.0 Compliance Guidelines & Sandbox",
+            "url": "https://support.vungle.com/hc/en-us/articles/8709966237723-HTML-and-MRAID-Creatives-Submission-Guidelines",
+            "usage": "由于 Liftoff Accelerate 大量竞价 Vungle Exchange 及外部聚合 MRAID 2.0/3.0 席位，提审前可对照官方 MRAID 提交规范验证 mraid.open 调用、无嵌套 iframe、无 useCustomClose 自定义关闭按钮及 viewableChange 可见性启停。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "<name>.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": [
+          {
+            "id": "mraid-single-html",
+            "default": true,
+            "experimental": false,
+            "description": "标准单文件 Base64 自包含 HTML + 宿主注入 MRAID 2.0/3.0（mraid.open(storeUrl)），适配 Liftoff Accelerate 跨聚合交易市场程序化买量"
+          }
+        ]
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "single-html-bytes",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "mraid",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "mraid"
+        ],
+        "ctaMethod": "mraid.open(storeUrl)",
+        "storeUrlSource": "bundle-store-destination",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "mraid viewableChange / exposureChange / stateChange",
+          "audioVolume": "mraid audioVolumeChange",
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "\\bmraid\\b",
+          "mraid\\.open"
+        ],
+        "forbiddenCodePatterns": [
+          "postMessage\\(['\"]complete['\"]",
+          "useCustomClose\\(\\s*true\\s*\\)",
+          "window\\.location\\.href"
+        ],
+        "notes": "静态预检应校验：(1) 产物为单个 .html 文件且原始字节数 ≤ 5 MB（若需通投 ironSource Exchange 等严苛下游流量池建议额外提供 ≤ 4 MB 档位告警）；(2) 明文包含 mraid 与 mraid.open 调用，严禁混淆加密 MRAID 关键字；(3) 严禁混入 Vungle 直投专属的 postMessage('complete', '*') 自动跳店逻辑、严禁使用 window.location 跳转、严禁嵌套 <iframe> 或调用 useCustomClose(true)。"
+      },
+      "reviewRedLines": [
+        "混淆 Liftoff Accelerate DSP（本渠道 liftoff，单文件 HTML + mraid.open）与 Liftoff Monetize / Vungle 直投网络（vungle 渠道，ZIP + parent.postMessage）导致包格式或点击协议完全失效",
+        "单文件 HTML 超过 5 MB（5,242,880 bytes），或未将全部图片、音视频、字体、脚本内联进单文件而发起外部 HTTP/HTTPS 请求",
+        "未使用 mraid.open 执行商店跳转（例如误用 window.location 直接重定向），或在 MRAID 仍处于 loading 状态时过早调用容器接口",
+        "在首次真实用户点击前自动触发跳店（包括残留了 vungle 渠道的 complete 自动跳店逻辑）或首次交互前自动播放音频",
+        "自行绘制右上角关闭按钮、调用 mraid.useCustomClose(true)，或在创意内部嵌套子 <iframe> 引发下游 Exchange 渲染异常"
+      ],
+      "evidence": {
+        "grade": "B",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Liftoff / Vungle Exchange — HTML and MRAID Creatives Submission Guidelines",
+            "url": "https://support.vungle.com/hc/en-us/articles/8709966237723-HTML-and-MRAID-Creatives-Submission-Guidelines"
+          },
+          {
+            "title": "Liftoff Accelerate — User Acquisition Platform Overview",
+            "url": "https://liftoff.io/"
+          },
+          {
+            "title": "IAB Tech Lab — Mobile Rich Media Ad Interface Definitions (MRAID)",
+            "url": "https://iabtechlab.com/standards/mraid/"
+          }
+        ]
+      },
+      "docPath": "channels/liftoff.md"
+    },
+    {
+      "channelId": "chartboost",
+      "displayName": "Chartboost",
+      "vendor": "Chartboost (LoopMe / Chartboost Network & Exchange)",
+      "status": "active",
+      "protocolFamily": "mraid",
+      "campaignContext": {
+        "placementTypes": [
+          "standalone-playable",
+          "interstitial-playable",
+          "rewarded-video-iec"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "在 Chartboost Dashboard 创建独立 Playable Interstitial 广告组时可直接上传单文件 HTML；若投放激励视频或插屏视频后的 Video Playable End Card（MRAID Endcard），需在广告后台配套上传 15~30 秒主视频（建议同时上传 9:16 竖版与 16:9 横版 MP4）以及一张默认静态 End Card 兜底图。"
+        },
+        "testingTools": [
+          {
+            "name": "Chartboost Dashboard Test Mode & Device Whitelist",
+            "url": "https://help.chartboost.com/",
+            "usage": "在 Chartboost 控制台注册测试机 IDFA / GAID 并开启广告位 Test Mode，在集成 Chartboost SDK 的测试包中实测独立试玩及视频后 End Card 的关闭按钮出现时机与跳店链路。"
+          },
+          {
+            "name": "AppLovin Playable Preview (MRAID 2.0 Quick Check)",
+            "url": "https://p.applov.in/playablePreview",
+            "usage": "提审前快速在真机（尤其是 iPad 4:3 视口）上验证 MRAID 2.0 握手、无外链自包含完整性及旋转自适应排版。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "<name>.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "downloaded-assets-and-code",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "mraid",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "mraid"
+        ],
+        "ctaMethod": "mraid.open(storeUrl)",
+        "storeUrlSource": "bundle-store-destination",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "mraid viewableChange / exposureChange / stateChange",
+          "audioVolume": "mraid audioVolumeChange",
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "mraid",
+          "mraid.open"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.useCustomClose(true)",
+          "window.location.href",
+          "top.location",
+          "http://"
+        ],
+        "notes": "Chartboost 按渲染全程下载的代码与素材总字节（<= 5 MB）计量，全内联单 HTML 形态下直接校验文件字节数 <= 5,242,880 bytes 且外部网络请求数为 0；脚本内必须保留未加密混淆的 mraid 与 mraid.open 字面量。"
+      },
+      "reviewRedLines": [
+        "HTML 本体及渲染期间加载的全部代码与媒体资源总计超过 5 MB（5,242,880 bytes）",
+        "存在运行时外部网络请求（懒加载 CDN 资源、远程字体或第三方统计脚本），或未使用 mraid.open(storeUrl) 执行商店跳转",
+        "在顶部角落自绘假关闭按钮，或将关键交互 UI 放在 Chartboost 宿主约 5 秒后自动注入原生关闭按钮/倒计时环的热区内",
+        "未适配平板（iPad 4:3 / 3:4）宽短视口导致底部 CTA 按钮被裁切或与主玩法重叠",
+        "首次用户触摸前自动播放声音，或在容器隐藏后未立即关闭音频"
+      ],
+      "evidence": {
+        "grade": "B",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Chartboost Help Center — Creative & Campaign Documentation",
+            "url": "https://help.chartboost.com/"
+          },
+          {
+            "title": "IAB Tech Lab — MRAID 2.0 Standard",
+            "url": "https://iabtechlab.com/standards/mraid/"
+          }
+        ]
+      },
+      "docPath": "channels/chartboost.md"
+    },
+    {
+      "channelId": "tapjoy",
+      "displayName": "Tapjoy",
+      "vendor": "Unity (Tapjoy / Offerwall & Rewarded Video)",
+      "status": "active",
+      "protocolFamily": "mraid",
+      "campaignContext": {
+        "placementTypes": [
+          "offerwall-playable",
+          "rewarded-video-iec",
+          "interstitial-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "Tapjoy 以积分墙（Offerwall）与全屏激励视频流量为核心：若作为激励视频互动结束卡（Rewarded Video IEC）投放，需在后台配套上传 15~30 秒高清 MP4 视频（9:16 竖版与 16:9 横版，建议 720p/1080p）；若配合积分墙 CPI / CPE（多阶梯深度事件）活动投放，还需配置应用图标、清晰的宿主侧任务达成规则说明（如“升至 10 级领奖”）及 AppsFlyer / Adjust 回传映射。"
+        },
+        "testingTools": [
+          {
+            "name": "Tapjoy Dashboard Test Devices & Offerwall Preview",
+            "url": "https://dev.tapjoy.com/",
+            "usage": "在 Tapjoy / Unity Grow 控制台添加测试设备 IDFA / GAID 白名单，通过集成 Tapjoy SDK 的宿主测试包从积分墙或激励广告位拉起真实 MRAID 容器验证点击归因与奖励链路。"
+          },
+          {
+            "name": "Unity Ads Testing App",
+            "url": "https://docs.unity.com/grow/en-us/ads/creatives/playable-ads",
+            "usage": "Tapjoy 现属 Unity Grow 商业化体系，出包阶段可先用 Unity 测试工具在真机 WebView 中核验 MRAID 可见性握手、静音控制与 mraid.open 跳店表现。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "<name>.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "single-html-bytes",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "mraid",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "mraid"
+        ],
+        "ctaMethod": "mraid.open(storeUrl)",
+        "storeUrlSource": "bundle-store-destination",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "mraid viewableChange / exposureChange / stateChange",
+          "audioVolume": "mraid audioVolumeChange",
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "mraid",
+          "mraid.open"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.useCustomClose(true)",
+          "window.location.href",
+          "top.location",
+          "http://"
+        ],
+        "notes": "单文件 HTML 必须 <= 5,242,880 bytes 且零外部网络请求；必须使用 mraid.open(storeUrl) 触发商店跳转以便宿主记录点击与积分墙归因会话；审核侧需结合人工/OCR 检查画面文案严禁出现私自承诺宿主虚拟货币奖励的话术。"
+      },
+      "reviewRedLines": [
+        "创意画面或结算弹窗私自承诺积分墙奖励（如“试玩 30 秒立领 500 钻石”、“下载即得宿主金币”），违反 Tapjoy 激励合规红线",
+        "单文件 HTML 超过 5 MB（5,242,880 bytes）或包含任何未内联的外部静态资源与动态网络请求",
+        "未使用 mraid.open(storeUrl) 触发跳转（如误用 window.location），导致宿主无法拦截点击建立归因会话，或存在无用户交互的自动跳店",
+        "首次用户真实交互前自动播放音频、在容器隐藏后未关闭声音，或自行绘制伪造的系统关闭按钮"
+      ],
+      "evidence": {
+        "grade": "B",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Tapjoy Developer Center (Unity Grow)",
+            "url": "https://dev.tapjoy.com/"
+          },
+          {
+            "title": "Unity Grow — Offerwall & Tapjoy Documentation",
+            "url": "https://docs.unity.com/en-us/grow/"
+          },
+          {
+            "title": "IAB Tech Lab — MRAID 2.0 Standard",
+            "url": "https://iabtechlab.com/standards/mraid/"
+          }
+        ]
+      },
+      "docPath": "channels/tapjoy.md"
+    },
+    {
+      "channelId": "appier",
+      "displayName": "Appier",
+      "vendor": "Appier (CrossX Programmatic DSP)",
+      "status": "active",
+      "protocolFamily": "mraid",
+      "campaignContext": {
+        "placementTypes": [
+          "interstitial-playable",
+          "rewarded-video-iec",
+          "standalone-playable",
+          "in-feed-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "Appier CrossX 主要以托管/半托管 AI 程序化全案方式在日韩台及东南亚采买流量：除交付单文件 Playable HTML 外，通常需向 Appier AM 同步提供全尺寸静态 Banner（如 300x250、320x50、1200x628）、应用图标、本地化文案以及 15~30 秒横竖版视频素材，以便 CrossX 算法跨全屏插屏、激励视频 IEC 与原生信息流版位协同竞价。"
+        },
+        "testingTools": [
+          {
+            "name": "Appier AM Managed Sandbox & Target SSP Preview",
+            "url": null,
+            "usage": "由于 Appier 聚合多家亚太及全球 SSP，正式开投前将渠道包交由 Appier 客户成功（AM）团队导入内部预检台及目标 SSP 沙盒，生成真机测试二维码核验 MMP 归因点击宏透传与展示效果。"
+          },
+          {
+            "name": "AppLovin Playable Preview + Chrome DevTools Locale Emulation",
+            "url": "https://p.applov.in/playablePreview",
+            "usage": "出包自检阶段，先在 Chrome DevTools（Sensors -> Locale 切换 ja-JP、ko-KR、zh-TW）逐一核对多语言断行与按钮防溢出，再用真机 MRAID 预览器验证可见性、静音及 mraid.open 调用。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "<name>.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "single-html-bytes",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "mraid",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "mraid"
+        ],
+        "ctaMethod": "mraid.open(storeUrl)",
+        "storeUrlSource": "bundle-store-destination",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "mraid viewableChange / exposureChange / stateChange",
+          "audioVolume": "mraid audioVolumeChange",
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "mraid",
+          "mraid.open"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.useCustomClose(true)",
+          "window.location.href",
+          "top.location",
+          "http://"
+        ],
+        "notes": "单文件 HTML <= 5,242,880 bytes（若投日本/韩国本地严苛 SSP 席位建议压至 <= 2~3 MB），零外部网络请求；打包与校验器必须原样保留 storeDestination 中的 AppsFlyer OneLink / Adjust 归因链接查询参数与宏占位符，严禁截断或强行校验应用商店域名；必须保留明文 mraid 与 mraid.open。"
+      },
+      "reviewRedLines": [
+        "单文件 HTML 超过 5 MB 上限（或超过所投日韩本地特定 SSP 席位的 2 MB ~ 3 MB 子上限）以及存在未内联的外部 HTTP/HTTPS 资源请求",
+        "篡改、截断或二次 URL 编码损坏填入 mraid.open(trackingUrl) 的 AppsFlyer / Adjust 归因监测链接参数，导致程序化点击归因丢失",
+        "面向日本（ja）、韩国（ko）、中国台湾（zh-TW）投放时未处理韩文按词断行（word-break: keep-all）与日文促音/长音禁则（line-break: strict），导致文案截断、乱码或撑破 CTA 按钮",
+        "内联数 MB 未子集化的完整中日韩（CJK）字体文件导致包体瞬间超标，或首次交互前自动播放音频、自绘伪造关闭按钮"
+      ],
+      "evidence": {
+        "grade": "C",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Appier Official Portal — CrossX Advertising Cloud",
+            "url": "https://www.appier.com/"
+          },
+          {
+            "title": "IAB Tech Lab — MRAID 2.0 / 3.0 Standards",
+            "url": "https://iabtechlab.com/standards/mraid/"
+          }
+        ]
+      },
+      "docPath": "channels/appier.md"
+    },
+    {
+      "channelId": "adcolony",
+      "displayName": "AdColony",
+      "vendor": "Digital Turbine (DT Exchange / AdColony)",
+      "status": "legacy-compat",
+      "protocolFamily": "mraid",
+      "campaignContext": {
+        "placementTypes": [
+          "interstitial-playable",
+          "rewarded-video-iec",
+          "standalone-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "AdColony 已并入 Digital Turbine（DT Exchange）并通过合作 DSP 进行 OpenRTB 程序化竞价。投放独立全屏试玩（Full-Screen Interstitial Playable）时仅需单文件 HTML（或 DSP MRAID Tag）；若作为激励视频 / Aurora 视频广告后的互动结束卡（Interactive End Card）投放，需在 DSP 后台配套上传 15~30 秒高清 MP4 视频及保底静态 Companion End Card 图片。"
+        },
+        "testingTools": [
+          {
+            "name": "Digital Turbine (DT Exchange) SDK Test Environment",
+            "url": "https://developer.digitalturbine.com/",
+            "usage": "通过集成了 DT Exchange / FairBid SDK 的测试客户端或合作 DSP 的扫码预览功能，在 iOS / Android 真机上实测 MRAID 2.0 桥接注入、2 秒~5 秒原生关闭按钮叠放位置与 mraid.open 跳转。"
+          },
+          {
+            "name": "IAB MRAID WebTester (Open-Source Archive)",
+            "url": "https://github.com/InteractiveAdvertisingBureau/mraid-web-tester",
+            "usage": "本地模拟传统 MRAID 2.0 容器拦截 <script src=\"mraid.js\"></script> 的握手时序（loading -> ready）与 viewableChange 事件。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "<name>.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [
+          "mraid.js"
+        ],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 2097152,
+        "sizeAccountingBasis": "single-html-bytes",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "mraid",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "mraid"
+        ],
+        "ctaMethod": "mraid.open(storeUrl)",
+        "storeUrlSource": "bundle-store-destination",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "mraid viewableChange / exposureChange / stateChange",
+          "audioVolume": "mraid audioVolumeChange",
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "<script src=\"mraid.js\"></script>",
+          "mraid",
+          "mraid.open"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.useCustomClose(true)",
+          "window.location.href",
+          "top.location",
+          "http://"
+        ],
+        "notes": "AdColony / DT Exchange 渠道包必须在 <head> 中显式包含相对路径 <script src=\"mraid.js\"></script> 标签供容器拦截挂载，但严禁把任何 mock mraid.js 代码内联进 HTML；包体超过 2 MB（2,097,152 bytes）时预检器应发出性能与填充率 Warning，超过 5 MB（5,242,880 bytes）时发出阻断 Error。"
+      },
+      "reviewRedLines": [
+        "遗漏 <head> 中的 <script src=\"mraid.js\"></script> 宿主脚本声明导致容器不注入桥接对象，或反过来在 HTML 内自行内联假的 mraid.js 覆盖真实宿主",
+        "单文件体积过大：虽然行业硬上限为 5 MB，但 Digital Turbine 官方强烈建议 Playable 控制在 2 MB（2,097,152 bytes）以内，超大包在严苛 DSP 席位会被过滤或引发移动蜂窝网高白屏率",
+        "调用 mraid.useCustomClose(true) 试图隐藏系统关闭按钮，或在画面角落绘制假关闭按钮与 DT SDK 原生 Fail-Safe 关闭控件冲突",
+        "包含未内联的外部 HTTP/HTTPS 资源请求、首次用户交互前自动出声，或未经用户点击自动触发 mraid.open 跳店"
+      ],
+      "evidence": {
+        "grade": "A",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Digital Turbine Developer Portal — DT Exchange Documentation",
+            "url": "https://developer.digitalturbine.com/"
+          },
+          {
+            "title": "IAB Tech Lab — MRAID 2.0 Standard",
+            "url": "https://iabtechlab.com/standards/mraid/"
+          }
+        ]
+      },
+      "docPath": "channels/adcolony.md"
+    },
+    {
+      "channelId": "mraid",
+      "displayName": "MRAID",
+      "vendor": "Generic IAB MRAID 2.0 / 3.0 Container",
+      "status": "active",
+      "protocolFamily": "mraid",
+      "campaignContext": {
+        "placementTypes": [
+          "standalone-playable",
+          "interstitial-playable",
+          "rewarded-video-iec",
+          "display-html5-banner"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "独立全屏插屏（Interstitial Playable，OpenRTB instl=1）直接上传单文件 HTML 即可投放；若作为激励视频互动结束卡（Rewarded Video IEC / VAST Companion）投放，需在对应 DSP 或广告网络后台配套上传 15~30 秒前置视频（MP4）及应用图标/商店元数据；部分程序化 DSP 建议额外提供一张静态兜底图（Fallback End Card）用于不支持 MRAID 的长尾席位。"
+        },
+        "testingTools": [
+          {
+            "name": "IAB MRAID WebTester (Open-Source Archive)",
+            "url": "https://github.com/InteractiveAdvertisingBureau/mraid-web-tester",
+            "usage": "IAB 官方开源的浏览器端 MRAID 容器模拟器（原线上域名 webtester.mraid.org 已停服归档），可在本地启动用于调试 MRAID 2.0 状态机（loading -> default -> hidden）、容器尺寸与 mraid.open 调用拦截。"
+          },
+          {
+            "name": "AppLovin Playable Preview",
+            "url": "https://p.applov.in/playablePreview",
+            "usage": "业界通用的免费真机扫码 MRAID 2.0 测试台：上传不带 <script src=\"mraid.js\"> 的单文件 HTML 后用测试 App 扫码，实测全屏 WebView 首屏耗时、横竖屏旋转与可见性暂停行为。"
+          },
+          {
+            "name": "Unity Ads Testing App (MRAID 3.0)",
+            "url": "https://docs.unity.com/grow/en-us/ads/creatives/playable-ads",
+            "usage": "用于在 iOS / Android 真机 WebView 中验证 MRAID 3.0 专属事件（exposureChange、audioVolumeChange）以及低端机内存峰值表现。"
+          },
+          {
+            "name": "DSP MRAID Tag Sandbox (Crisp / Kayzen / Adform Preview)",
+            "url": null,
+            "usage": "面向程序化交易市场（历史上常沿用 Crisp MRAID Tester 或各 DSP 内置沙盒）投放前，使用目标 DSP 后台提供的扫码预览工具核验 <script src=\"mraid.js\"> 拦截及归因点击宏展开。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "<name>.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "single-html-bytes",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "mraid",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "mraid"
+        ],
+        "ctaMethod": "mraid.open(storeUrl)",
+        "storeUrlSource": "bundle-store-destination",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "mraid viewableChange / exposureChange / stateChange",
+          "audioVolume": "mraid audioVolumeChange",
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "mraid",
+          "mraid.open"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.useCustomClose(true)",
+          "window.location.href",
+          "top.location",
+          "http://"
+        ],
+        "notes": "通用 MRAID 单文件 HTML 必须保留明文的 mraid 与 mraid.open 调用字面量供 DSP 静态扫描器识别（禁止对桥接层开启字符串数组混淆）；严禁把本地 mock 的 mraid.js 实现代码打包进交付产物覆盖宿主 window.mraid；外部 http/https 资源引用应为 0。"
+      },
+      "reviewRedLines": [
+        "单文件 HTML 包含外部网络请求（fetch、XHR、CDN 脚本、远程字体或外链音视频）或超过目标交易市场字节上限",
+        "将本地调试用的 mock mraid.js 源码内联进正式包，导致运行时覆盖广告客户端注入的真实 window.mraid 对象",
+        "代码硬依赖仅 MRAID 3.0 才存在的 API（如 MRAID_ENV、unload）导致在 MRAID 2.0 宿主崩溃，或只监听已弃用的 viewableChange 而在纯 3.0 容器中漏接曝光信号",
+        "未处理 mraid.getState() === 'loading' 就绪握手与监听注册竞态，在容器尚未初始化完成前提前调用 mraid 方法",
+        "首次用户真实触摸前自动播放声音、调用 mraid.useCustomClose(true) 隐藏系统关闭按钮、自绘假关闭按钮或无交互自动跳店"
+      ],
+      "evidence": {
+        "grade": "A",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "IAB Tech Lab — MRAID (Mobile Rich Media Ad Interface Definitions)",
+            "url": "https://iabtechlab.com/standards/mraid/"
+          },
+          {
+            "title": "IAB Tech Lab — MRAID 3.0 Final Specification (PDF)",
+            "url": "https://iabtechlab.com/wp-content/uploads/2018/06/MRAID_3.0_FINAL_June_2018.pdf"
+          },
+          {
+            "title": "IAB Tech Lab — MRAID 2.0 Specification (PDF)",
+            "url": "https://www.iab.com/wp-content/uploads/2015/08/IAB_MRAID_v2_FINAL.pdf"
+          }
+        ]
+      },
+      "docPath": "channels/mraid.md"
+    },
+    {
+      "channelId": "mintegral",
+      "displayName": "Mintegral",
+      "vendor": "Mintegral (Mobvista / Mindworks)",
+      "status": "active",
+      "protocolFamily": "mintegral",
+      "campaignContext": {
+        "placementTypes": [
+          "rewarded-video-iec",
+          "interstitial-playable",
+          "standalone-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "在 Mintegral AppGrowth 投放后台（User Acquisition -> Manage Creative -> Creative Sets）中，创意按 Creative Set 组合投放：全活动必填应用图标（512x512 px，JPG/PNG，<= 5 MB）；激励视频 + Playable IEC 模式需配套上传视频（推荐同时传 9:16 1080x1920 与 16:9 1920x1080 MP4，<= 200 MB）及静态主图/Endcard（1200x627 px，<= 5 MB）；亦支持独立交互式版位。单 HTML 交付包自身无需内附缩略图或 config.json；目标商店链接在后台 Offer / Campaign 层统一配置。"
+        },
+        "testingTools": [
+          {
+            "name": "Mindworks Playable Review & Testing Tool",
+            "url": "https://www.mindworks-creative.com/review/doc",
+            "usage": "Mintegral 旗下创意实验室 Mindworks（Playturbo）提供的官方在线审核预览台（也可从 Mintegral 投放后台内置 playable-test 入口进入）。拖入单文件 .html 或合规 .zip，在桌面/移动端模拟器中完整跑通首屏加载、游玩通关/失败、重玩（如有）与点击下载，确保包体积及 gameReady、gameStart、gameEnd、gameRetry、install、gameClose 全部检测项亮绿灯。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "<name>.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "single-html-bytes",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "mintegral",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "gameReady",
+          "gameEnd",
+          "gameRetry",
+          "install"
+        ],
+        "ctaMethod": "window.install()",
+        "storeUrlSource": "platform-backend",
+        "lifecycleSignals": {
+          "ready": "window.gameReady()",
+          "started": null,
+          "complete": "window.gameEnd()",
+          "retry": "window.gameRetry()",
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "window.gameStart() / window.gameClose()",
+          "audioVolume": null,
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "discouraged",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "\\bgameReady\\b",
+          "\\bgameStart\\b",
+          "\\bgameEnd\\b",
+          "\\bgameClose\\b",
+          "window\\.install\\s*\\("
+        ],
+        "forbiddenCodePatterns": [
+          "<script[^>]+src\\s*=\\s*[\"'][^\"']*mraid\\.js[\"']",
+          "<script[^>]+src\\s*=\\s*[\"']https?://",
+          "<link[^>]+href\\s*=\\s*[\"']https?://",
+          "[^a-zA-Z0-9_.]mraid\\.open\\s*\\(",
+          "window\\.location\\s*="
+        ],
+        "notes": "静态预检器应核验：① 单 HTML 字节数 <= 5,242,880 bytes（若预检工具同时兼容外部团队提交的 Mintegral ZIP 包，还必须校验：ZIP <= 5 MB、包名与目录/文件名仅含字母/数字/下划线 `[A-Za-z0-9_]`，且 `<name>.zip`、外层目录 `<name>/` 与主文件 `<name>.html` 三者严格同名）；② 源码同时具备主动通知调用（gameReady、gameEnd、window.install，含重玩功能时需有 gameRetry）和挂载到 window 的反向回调（window.gameStart、window.gameClose）；③ 禁止混入 mraid.js 或硬编码 location 强跳。"
+      },
+      "reviewRedLines": [
+        "未在 window 上注册全局函数 window.gameStart 与 window.gameClose，或收到 gameClose() 后未立即关停全部背景音乐与音效（必拒）",
+        "初始资源就绪后未调用 window.gameReady() 通知容器移除原生加载遮罩",
+        "单局试玩结束（无论胜利还是失败）未调用 window.gameEnd()，或误以为 gameEnd() 会自动触发跳店",
+        "画面提供“重玩 / Play Again”按钮但点击重玩时未调用 window.gameRetry()",
+        "CTA 下载按钮未调用 window.install()（或写成 window.location / mraid.open 硬编码跳店）",
+        "仅绑定移动端 touch 事件而未兼容桌面端 mouse / pointer 事件，导致在 Mindworks PC 审核模拟器中无法点击操作",
+        "包体超过 5 MB（5,242,880 bytes）、存在跨域/外部 HTTP 请求，或采用 ZIP 提交时违反“包名/文件夹名/HTML 名三者严格同名且仅限字母数字下划线”规则"
+      ],
+      "evidence": {
+        "grade": "A",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Mintegral Advertiser Docs — Playable Guide",
+            "url": "https://adv-new.mintegral.com/doc/en/creatives/playable.html"
+          },
+          {
+            "title": "Mindworks Creative — Playable Review & Testing Tool",
+            "url": "https://www.mindworks-creative.com/review/doc"
+          }
+        ]
+      },
+      "docPath": "channels/mintegral.md"
+    },
+    {
+      "channelId": "facebook",
+      "displayName": "Facebook · HTML",
+      "vendor": "Meta (Facebook / Instagram / Audience Network)",
+      "status": "active",
+      "protocolFamily": "facebook-playable",
+      "campaignContext": {
+        "placementTypes": [
+          "in-feed-playable",
+          "interstitial-playable",
+          "rewarded-video-iec"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "required",
+          "thumbnailSidecarRequired": false,
+          "notes": "在 Meta Ads Manager 创建应用推广（App Promotion）Playable 广告时，广告层级（Ad Level）强制要求配套上传一段引导视频（Lead-in / Intro Video，带系统自动叠加的 Tap to Try 试玩提示），用于在 Facebook / Instagram Feed、Stories、Reels 信息流中先展示视频钩子，用户点击后再全屏唤起 Playable HTML；Meta Audience Network 部分游戏内版位可直接拉起试玩或作为激励视频 IEC 展示。引导视频在广告后台独立上传（遵循 Meta 常规视频规格，推荐 9:16 竖屏或 1:1 比例），不打包进 HTML 文件内。"
+        },
+        "testingTools": [
+          {
+            "name": "Meta Ads Manager — Playable Source Upload & Preview",
+            "url": "https://adsmanager.facebook.com/",
+            "usage": "在 App Promotion 战役的广告编辑页（Ad Setup -> Playable Source）上传单文件 .html，实时触发 Meta 体积、外链、MRAID 禁令及 FbPlayableAd.onCTAClick() 静态检查，并在右侧内置预览窗点击测试 CTA 回调触发提示。"
+          },
+          {
+            "name": "Meta Creative Hub",
+            "url": "https://business.facebook.com/latest/creativehub",
+            "usage": "在商务管理平台 Creative Hub 创建应用安装试玩样机（Mockup），无需消耗预算即可生成真机预览通知或分享链接，在手机 Facebook / Instagram 客户端内实测 WebView 渲染性能与顶栏安全区。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "<name>.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 2097152,
+        "recommendedTargetBytes": 2000000,
+        "sizeAccountingBasis": "single-html-bytes",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": 2097152,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "facebook",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "FbPlayableAd"
+        ],
+        "ctaMethod": "FbPlayableAd.onCTAClick()",
+        "storeUrlSource": "platform-backend",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "window.gameStart() / window.gameClose() (with document visibility fallback)",
+          "audioVolume": null,
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "FbPlayableAd.onCTAClick"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.js",
+          "XMLHttpRequest",
+          "window.location"
+        ],
+        "notes": "单文件 HTML 形态下：(1) 校验 .html 文件总字节数 <= 2,097,152 bytes（2 MB），且单个内联 <script> 标签字节数 <= 2 MB（若在 2 MB ~ 5 MB 之间，应明确提示改用 facebook-zip 导出包）；(2) 静态文本扫描必须命中未混淆的明文 FbPlayableAd.onCTAClick；(3) 严禁出现任何 <script src=\"...\"> 外部脚本、mraid.js 引用、外部 http(s):// 请求（Data URI 除外）或 window.location 强跳代码。"
+      },
+      "reviewRedLines": [
+        "单文件 .html 总体积超过 2 MB（2,097,152 bytes）或单个内联 <script> 过大触发 Meta 上传校验器拦截（2 MB ~ 5 MB 作品请改用 facebook-zip）",
+        "代码中包含任何 mraid.js 标签或调用 mraid.* 接口（Meta 明确禁止在 Playable 中包含 MRAID）",
+        "发起任何外部 HTTP/HTTPS 网络请求（fetch、XMLHttpRequest、远程字体/图片/CDN 脚本、Facebook Pixel/App Events Web SDK）或使用 window.location / window.open 在宿主内强跳",
+        "CTA 按钮未调用 FbPlayableAd.onCTAClick()，或混淆加密了 FbPlayableAd.onCTAClick 字符串导致静态上传扫描报 Missing CTA click function call",
+        "在广告后台创建广告时漏传配套引导视频（Lead-in Video），或在试玩内未获用户主动点击即自动触发商店跳转"
+      ],
+      "evidence": {
+        "grade": "B",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Meta for Developers — Playable Ads Overview",
+            "url": "https://developers.facebook.com/docs/app-ads/formats/playable-ad/"
+          },
+          {
+            "title": "Meta Business — Playable Ad Format",
+            "url": "https://www.facebook.com/business/ads/playable-ad-format"
+          }
+        ]
+      },
+      "docPath": "channels/facebook.md"
+    },
+    {
+      "channelId": "moloco",
+      "displayName": "Moloco",
+      "vendor": "Moloco (Moloco Ads)",
+      "status": "active",
+      "protocolFamily": "facebook-playable",
+      "campaignContext": {
+        "placementTypes": [
+          "standalone-playable",
+          "rewarded-video-iec",
+          "interstitial-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "Moloco Ads Manager 严格区分两条试玩上传路径：(1) 独立试玩（Standalone Playable）在 Creatives > HTML(Playable) 页签直接上传单文件 .html，无需前贴视频；(2) 视频后互动尾卡（Interactive End Card, IEC）必须在 Creatives > Videos 页签先上传或导入前贴视频（横竖屏匹配），再于下方 End cards 区域选择 Upload -> End card type = Playable 上传该 .html 文件。Moloco 官方强烈建议同一 Creative Group 配齐 Video、Image、Native 与 Playable/IEC 全套素材以赢取全量竞价库存（注意：受越南当地在线广告法规限制，Moloco SDK 流量在越南不支持渲染任何 End card）。"
+        },
+        "testingTools": [
+          {
+            "name": "Moloco Ads Manager Preview (Eyeball Icon)",
+            "url": "https://help.moloco.com/hc/en-us/articles/24124525963799-Playable-and-Interactive-End-Card-IEC-creative-guide",
+            "usage": "在 Moloco Ads Manager 的 HTML(Playable) 或 Videos 列表中点击素材右侧的眼睛图标（Preview）打开预览面板，实际试玩并点击 CTA 下载按钮；若 CTA 接入正确，页面会弹出“{intended user action} action is working”成功确认提示。"
+          },
+          {
+            "name": "Moloco Creative Lab App (iOS / Android)",
+            "url": "https://help.moloco.com/hc/en-us/articles/22553113373335-Test-your-creatives",
+            "usage": "在 iOS 或 Android 真机安装 Moloco Creative Lab App，用 Moloco Ads Manager 账号登录，依次选择 Workplace -> Ad account -> 与测试机同系统的 App -> View Creatives，在 Playables 或 Videos-IEC 页签点击对应素材旁的 Render 即可在真实 Moloco SDK 环境验收渲染与交互，点击 View Logs 可查看客户端与服务端记录的测试事件日志。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "<name>.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": [
+          {
+            "id": "fb-playable-single-html",
+            "default": true,
+            "experimental": false,
+            "description": "单文件 Data-URI 内联 HTML（.html / .htm，严禁 .zip）+ 无参调用 FbPlayableAd.onCTAClick()，同时适用于 Moloco Standalone Playable 与 Video IEC"
+          }
+        ]
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "single-html-bytes",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "facebook",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "FbPlayableAd"
+        ],
+        "ctaMethod": "FbPlayableAd.onCTAClick()",
+        "storeUrlSource": "platform-backend",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "window.gameStart() / window.gameClose() (with document visibility fallback)",
+          "audioVolume": null,
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "FbPlayableAd.onCTAClick"
+        ],
+        "forbiddenCodePatterns": [
+          "XMLHttpRequest",
+          "mraid.js",
+          "window.location"
+        ],
+        "notes": "Moloco Ads Manager 上传器会对 HTML 源码执行严格的静态关键字拦截（任一不满足立即弹窗报错拒绝上传）：(1) 必须为单个 .html 或 .htm 文件且 < 5 MB，严禁 .zip；(2) 必须明文包含无参调用 FbPlayableAd.onCTAClick()；(3) 源码中严禁包含 JavaScript 对象标识符 XMLHttpRequest（特别警惕游戏引擎或音频库内未摇树剔除的 XHR 加载器垫片！）、严禁包含 mraid.js、严禁包含外部 HTTP/fetch 请求或 JS location 重定向。"
+      },
+      "reviewRedLines": [
+        "提交 .zip 压缩包（Moloco 官方明确禁止将广告文件压缩为 .zip 上传，只接收单个自包含 .html / .htm 文件，切勿误用 facebook-zip 包）",
+        "单文件 HTML 体积达到或超过 5 MB（5,242,880 bytes），或未将音频、图片等全部资源通过 Data URI 内联压缩进单文件",
+        "HTML/JS 源码中残留了 XMLHttpRequest 对象或 mraid.js 引用（Moloco 官方 Checklist 明令禁止这两项，上传静态扫描器命中后会直接报错拒收）",
+        "未调用无参的 FbPlayableAd.onCTAClick()，或向其传入多余参数，或使用 JavaScript location 重定向绕过宿主点击桥",
+        "发起任何外部网络或动态 HTTP/fetch 资源加载请求，或植入第三方跨渠道统计追踪脚本",
+        "首次用户点击前自动播放声音（未与后台音频开关对齐）或自行绘制容器关闭按钮"
+      ],
+      "evidence": {
+        "grade": "A",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Moloco — Playable and Interactive End Card (IEC) Creative Guide",
+            "url": "https://help.moloco.com/hc/en-us/articles/24124525963799-Playable-and-Interactive-End-Card-IEC-creative-guide"
+          },
+          {
+            "title": "Moloco — Creative Settings (Uploading Standalone Playables & IECs)",
+            "url": "https://help.moloco.com/hc/en-us/articles/360049889974-Creative-settings"
+          },
+          {
+            "title": "Moloco — Test Your Creatives (Moloco Creative Lab App)",
+            "url": "https://help.moloco.com/hc/en-us/articles/22553113373335-Test-your-creatives"
+          },
+          {
+            "title": "Moloco — What is an Engaged Click?",
+            "url": "https://help.moloco.com/hc/en-us/articles/28409389453975-What-is-an-Engaged-Click"
+          }
+        ]
+      },
+      "docPath": "channels/moloco.md"
+    },
+    {
+      "channelId": "smadex",
+      "displayName": "Smadex",
+      "vendor": "Smadex (Entravision)",
+      "status": "active",
+      "protocolFamily": "smadex-tracking",
+      "campaignContext": {
+        "placementTypes": [
+          "standalone-playable",
+          "rewarded-video-iec",
+          "interstitial-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "Smadex（Entravision 旗下程序化 DSP）以 MRAID 竞价席位跨全球主流聚合 Exchange（AppLovin ALX、Unity/ironSource LevelPlay、Google AdMob、Vungle Exchange、BidMachine、Chartboost 等）买量：独立全屏试玩（Standalone / Interstitial Playable）直接投放单文件 HTML；当投向激励视频后互动尾卡（Rewarded Video + IEC）或仅收 VAST 视频的席位时，需在 Smadex Campaign 中由客户经理（AM）或买量团队配齐横竖屏前贴视频素材（16:9 与 9:16 MP4）。无需包内缩略图或 config.json。"
+        },
+        "testingTools": [
+          {
+            "name": "Smadex DSP Creative Preview & AM Sandbox",
+            "url": "https://smadex.com/",
+            "usage": "将单文件 HTML 提交至 Smadex 平台或专属 AM 后，由 Smadex 广告服务器动态注入 window.smxTracking 点击追踪包装层，并在 DSP 预览链接及测试真机中验证 MMP 点击宏替换与商店跳转。"
+          },
+          {
+            "name": "Local smxTracking + MRAID Mock Harness",
+            "url": "https://iabtechlab.com/standards/mraid/",
+            "usage": "提审前在本地测试容器中注入 window.smxTracking = { redirect: () => console.log('[Smadex QA] redirect fired') } 模拟桩并配合 MRAID WebView 测试器，验证 <script src=\"mraid.js\"> 加载、横竖屏自适应及点击归因调用。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "standalone-html",
+        "zipLayout": null,
+        "entryFile": "<name>.html",
+        "requiredFiles": [],
+        "headMeta": [],
+        "headHostScripts": [
+          "mraid.js"
+        ],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": [
+          {
+            "id": "smx-tracking-single-html",
+            "default": true,
+            "experimental": false,
+            "description": "单文件 Base64 自包含 HTML，头部声明相对路径 <script src=\"mraid.js\"></script>，CTA 无参调用宿主注入的 window.smxTracking.redirect()"
+          }
+        ]
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "single-html-bytes",
+        "maxFileCount": 1,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "smadex",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "smxTracking",
+          "mraid"
+        ],
+        "ctaMethod": "smxTracking.redirect()",
+        "storeUrlSource": "platform-backend",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "window.gameStart() / window.gameClose() (with mraid viewableChange & document visibility fallback)",
+          "audioVolume": null,
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "mraid.js",
+          "smxTracking",
+          "redirect"
+        ],
+        "forbiddenCodePatterns": [
+          "window.location.href"
+        ],
+        "notes": "静态预检工具针对 smadex 渠道必须检查 <script src=\"mraid.js\"> 标签与明文 smxTracking / smxTracking.redirect() 调用，严禁套用通用 MRAID 规则强制要求源码出现 mraid.open（Playcools 实战验证：底层 mraid.open 由 Smadex 服务端动态注入的 smxTracking.redirect() 内部封装调用，在创意包内强制查 mraid.open 会导致 100% 误报失败）。"
+      },
+      "reviewRedLines": [
+        "CTA 未调用 window.smxTracking.redirect()，或在线上环境直接调用 window.open / mraid.open 打开硬编码商店链接导致绕过 Smadex 点击归因宏与 MMP 丢单",
+        "单文件 HTML 超过 5 MB（5,242,880 bytes），或未将全部图片、音视频、字体、样式与脚本内联进单文件而发起外部网络请求",
+        "构建阶段对代码启用了字符串混淆加密，导致 smxTracking.redirect 字面量不可见而被 Smadex 上传扫描器或内部预检拒收",
+        "遗漏 <head> 中的 <script src=\"mraid.js\"></script> 声明，或错误地把本地静态 mraid.js 源码内联进 HTML 覆盖底层 Exchange 原生桥",
+        "首次用户真实交互前自动播放音频、无交互自动跳店，或自行绘制伪造的右上角关闭按钮"
+      ],
+      "evidence": {
+        "grade": "B",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Smadex (Entravision) Programmatic DSP Portal",
+            "url": "https://smadex.com/"
+          },
+          {
+            "title": "IAB Tech Lab — Mobile Rich Media Ad Interface Definitions (MRAID)",
+            "url": "https://iabtechlab.com/standards/mraid/"
+          }
+        ]
+      },
+      "docPath": "channels/smadex.md"
+    },
+    {
+      "channelId": "google",
+      "displayName": "Google Ads",
+      "vendor": "Google (Google Ads App Campaigns)",
+      "status": "active",
+      "protocolFamily": "google-exitapi",
+      "campaignContext": {
+        "placementTypes": [
+          "interstitial-playable",
+          "rewarded-video-iec",
+          "display-html5-banner"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "not-required",
+          "thumbnailSidecarRequired": false,
+          "notes": "Google Ads App Campaigns 采用资产池（Asset Group）自动混排机制：单个广告组（Ad Group）最多可上传 20 个 HTML5 (.zip) 资产，并建议同步配齐最多 5 条标题、5 条描述、20 张图片与 20 条视频资产。HTML5 试玩资产无需像社交信息流那样逐个绑定 1:1 前置引导视频，容器会自动组合应用图标与文案在 Google Display Network / AdMob 展示全屏试玩；但因 HTML5 不覆盖搜索与 YouTube 纯视频流，缺少配套视频/图文会导致版位覆盖受限。"
+        },
+        "testingTools": [
+          {
+            "name": "Google Ads Ad Group Asset Upload & Preview",
+            "url": "https://ads.google.com/",
+            "usage": "在 App Campaign 对应广告组的 Ads & assets -> HTML5 区域上传 .zip 包，触发 Google 官方实时静态扫描器（检查扩展名、ExitApi、相对路径与包体大小），上传通过后点击资产卡片在嵌入式预览窗核验横竖屏与交互。"
+          },
+          {
+            "name": "Google Ads HTML5 Validator (Legacy / Deprecated)",
+            "url": "https://h5validator.appspot.com/adwords/asset",
+            "usage": "历史独立网页预检工具，Google 已陆续停止维护并关停上传功能；若访问提示弃用或上传报错，请直接以 Google Ads 广告组资产上传校验器为准。"
+          },
+          {
+            "name": "Local Opaque-Origin Sandbox Harness",
+            "url": null,
+            "usage": "本地使用 <iframe sandbox=\"allow-scripts allow-popups\">（严禁添加 allow-same-origin）挂载 index.html，提前复现匿名源沙盒下的 localStorage / sessionStorage / cookie SecurityError 与 ExitApi 调用链路。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "zip",
+        "zipLayout": "single-html",
+        "entryFile": "index.html",
+        "requiredFiles": [
+          "index.html"
+        ],
+        "headMeta": [
+          {
+            "name": "ad.orientation",
+            "content": "portrait,landscape"
+          }
+        ],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": [
+          {
+            "id": "official-sdk",
+            "default": true,
+            "experimental": false,
+            "description": "在 <head> 静态引入 Google 官方 exitapi.js，启动时强校验 ExitApi.exit 可调用，CTA 调用字面量 ExitApi.exit()；普通浏览器打开会跳转 Google 官方测试落地页"
+          },
+          {
+            "id": "browser-direct",
+            "default": false,
+            "experimental": true,
+            "description": "实验性：不主动引入远程 exitapi.js（host-optional），运行时若检测到宿主注入的可调用 ExitApi.exit 则优先调用，否则打开包内 storeDestination 商店链接"
+          }
+        ]
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "compressed-zip-bytes",
+        "maxFileCount": 512,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": [
+          "css",
+          "gif",
+          "html",
+          "jpeg",
+          "jpg",
+          "js",
+          "png",
+          "svg"
+        ],
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": [
+          "https://tpc.googlesyndication.com/pagead/gadgets/html5/api/exitapi.js"
+        ]
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "google",
+        "sdkDependencyMode": "remote-loaded",
+        "remoteSdkUrl": "https://tpc.googlesyndication.com/pagead/gadgets/html5/api/exitapi.js",
+        "expectedGlobals": [
+          "ExitApi"
+        ],
+        "ctaMethod": "ExitApi.exit()",
+        "storeUrlSource": "platform-backend",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "window.gameStart() / window.gameClose() (with document visibility fallback)",
+          "audioVolume": null,
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "channel-sensitive"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "https://tpc.googlesyndication.com/pagead/gadgets/html5/api/exitapi.js",
+          "ExitApi.exit",
+          "ad.orientation"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.js",
+          "Enabler.js"
+        ],
+        "notes": "正式投放（official-sdk 模式）必须在 index.html 的 <head> 中以静态 <script src=\"https://tpc.googlesyndication.com/pagead/gadgets/html5/api/exitapi.js\"></script> 引入官方脚本（禁止运行时 createElement 动态插入），且 JS 源码中必须保留未混淆的 ExitApi.exit() 明文字面量。解压检查：(1) 压缩后 .zip <= 5,242,880 bytes，条目总数 <= 512；(2) 所有文件扩展名严格限制在 [css, gif, html, jpeg, jpg, js, png, svg] 白名单内，裸 .mp4/.mp3/.webp/.json/.atlas/.woff2 一律阻断；(3) 文件与目录名仅含字母、数字及 ._-（禁空格与特殊字符）；(4) 扫描未包裹 try/catch 的 localStorage/sessionStorage/cookie/indexedDB 调用并告警。若导出选择实验性 browser-direct 模式，预检器需按模式豁免 exitapi.js 静态标签检查。"
+      },
+      "reviewRedLines": [
+        "上传的 .zip 包体超过 5 MB（5,242,880 bytes）或 ZIP 内文件总数超过 512 个，或文件名含空格及非 ASCII 特殊符号",
+        "ZIP 内独立存放白名单以外的文件扩展名（如裸 .mp4、.mp3、.webp、.json、.atlas、.woff2 会被 Google 上传校验器直接拒收；必须内联进 HTML）",
+        "未在 <head> 静态包含 exitapi.js 脚本，或代码中缺少明文字面量 ExitApi.exit() 调用（动态创建 script、字符串拼接或混淆加密会导致静态扫描失败）",
+        "代码假设拥有同源存储权限（Google 在仅有 allow-scripts、无 allow-same-origin 的匿名源沙盒 iframe 中运行创意，未捕获异常读写 localStorage/cookie/indexedDB 会直接抛 SecurityError 导致白屏）",
+        "混入 mraid.js、Google Studio Enabler.js、AMPHTML 标签、未授权外部网络请求或无用户点击的自动重定向跳转",
+        "画面长期展示误导性虚假鼠标指针、持续闪烁的假引导手指或自定义伪造关闭按钮（Google Ads 政策极易按误导交互拒登）"
+      ],
+      "evidence": {
+        "grade": "A",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Google Ads Help — About HTML5/Playable Ads for App Campaigns",
+            "url": "https://support.google.com/google-ads/answer/9981650?hl=en"
+          },
+          {
+            "title": "Google Ads Help — Fix Issues with HTML5 Assets for App Campaigns",
+            "url": "https://support.google.com/google-ads/answer/12771973?hl=en"
+          },
+          {
+            "title": "Google Ad Manager Help — Traffic HTML5 Creatives (Product Comparison)",
+            "url": "https://support.google.com/admanager/answer/7046902?hl=en"
+          }
+        ]
+      },
+      "docPath": "channels/google.md"
+    },
+    {
+      "channelId": "tiktok",
+      "displayName": "TikTok",
+      "vendor": "ByteDance (TikTok For Business / TikTok Ad Network - Pangle)",
+      "status": "active",
+      "protocolFamily": "tiktok-playable",
+      "campaignContext": {
+        "placementTypes": [
+          "in-feed-playable",
+          "rewarded-video-iec",
+          "interstitial-playable",
+          "standalone-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "在 TikTok 主站信息流（In-Feed）及 Smart+ App Promotion 广告系列中，试玩 ZIP 通常必须与至少 1 条导视视频（推荐 9:16 竖版视频）及广告文案组合投放，以互动插件卡片或视频播放中/后唤起形式展示；而在 TikTok Ad Network（原海外 Pangle）开发者联盟流量中，既支持激励视频播放完毕后作为互动尾卡（IEC）展示，也支持全屏插屏与独立试玩广告展示。ZIP 包内无需内置封面缩略图。"
+        },
+        "testingTools": [
+          {
+            "name": "TikTok Ads Manager — Playable Asset QR Code Preview",
+            "url": "https://ads.tiktok.com/",
+            "usage": "进入 TikTok Ads Manager -> Tools -> Creative Library -> Playable 上传 .zip 包，通过平台自动静态结构与体积校验后点击 Preview 生成预览二维码；使用安装海外版 TikTok App（需登录）的 iOS/Android 真机扫码，在真实客户端 WebView 与 Native Bridge 中实测首屏加载、右侧/底部信息流浮层遮挡及 window.openAppStore() 唤起应用商店卡片。"
+          },
+          {
+            "name": "TikTok Safe Zone Overlay Template (In-Feed 9:16)",
+            "url": "https://ads.tiktok.com/help/article/playable-ads?lang=en",
+            "usage": "TikTok 静态校验器不会自动检测 UI 遮挡，投放 TikTok 主站竖屏信息流前需叠加官方 1080×1920 安全区参考层，核验右侧互动栏与底部文案/下载卡是否遮挡核心玩法控件。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "zip",
+        "zipLayout": "single-html",
+        "entryFile": "index.html",
+        "requiredFiles": [
+          "index.html",
+          "config.json"
+        ],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": {
+          "playable_orientation": 0
+        },
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "compressed-zip-bytes",
+        "maxFileCount": null,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": [
+          "https://sf16-muse-va.ibytedtos.com/obj/union-fe-nc-i18n/playable/sdk/playable-sdk.js"
+        ]
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "tiktok",
+        "sdkDependencyMode": "remote-loaded",
+        "remoteSdkUrl": "https://sf16-muse-va.ibytedtos.com/obj/union-fe-nc-i18n/playable/sdk/playable-sdk.js",
+        "expectedGlobals": [
+          "openAppStore"
+        ],
+        "ctaMethod": "window.openAppStore()",
+        "storeUrlSource": "platform-backend",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "document visibilityState",
+          "audioVolume": null,
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "https://sf16-muse-va.ibytedtos.com/obj/union-fe-nc-i18n/playable/sdk/playable-sdk.js",
+          "openAppStore"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.js",
+          "window.location",
+          "location.href",
+          "location.replace",
+          "play_direction"
+        ],
+        "notes": "静态预检器必须核验：① 归档为扁平根目录 .zip，第一层直接存在 index.html 与 config.json（严禁外层多套文件夹或残留 __MACOSX/、.DS_Store）；② 压缩后 .zip 总字节 < 5,242,880 bytes（5 MB）；③ config.json 为合法 JSON 且 playable_orientation 取值属于 {0, 1, 2}（拦截误用国内穿山甲字段 play_direction 的包）；④ HTML 中静态加载全小写官方 playable-sdk.js CDN 地址，且业务脚本明文包含 openAppStore 调用（禁止重度字符串数组混淆）；⑤ 零 mraid.js 引用、零外部运行时 HTTP/HTTPS 请求、零 JS location 重定向。"
+      },
+      "reviewRedLines": [
+        "ZIP 包根目录缺少 index.html 或 config.json（例如在 macOS Finder 直接压缩外层文件夹导致路径变成 folder/index.html）",
+        "压缩后 .zip 文件体积达到或超过 5 MB（5,242,880 bytes）",
+        "未静态引入全小写官方 playable-sdk.js，或将历史文档中大小写混写的失效 CDN 路径写入代码，或 CTA 未调用 window.openAppStore()",
+        "包内包含或引用 mraid.js、在运行时发起除官方 SDK 外的任何 HTTP/HTTPS/WebSocket 请求，或使用 window.location 强跳",
+        "混淆海外 TikTok / Pangle（本渠道）与中国大陆巨量引擎 / 国内穿山甲（国内使用不同 CDN 域名及 play_direction 配置字段，不可混投）",
+        "在首次用户交互前自动播放音频，或自绘伪造关闭按钮（X），或在 TikTok 主站信息流版位将关键操作区放在右侧/底部宿主浮层遮挡死区内"
+      ],
+      "evidence": {
+        "grade": "A",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "TikTok Ads Help — About Playable Ads",
+            "url": "https://ads.tiktok.com/help/article/playable-ads?lang=en"
+          },
+          {
+            "title": "TikTok Ads Help — About TikTok Ad Network (Pangle) Playable Ads",
+            "url": "https://ads.tiktok.com/help/article/about-tiktok-pangle-playable-ads"
+          },
+          {
+            "title": "TikTok Ads Help — How to Create TikTok Pangle Playable Ads",
+            "url": "https://ads.tiktok.com/help/article/how-to-create-tiktok-pangle-playable-ads"
+          },
+          {
+            "title": "TikTok Ads Help — Specifications for TikTok Pangle Ad Assets",
+            "url": "https://ads.tiktok.com/help/article/specifications-for-pangle-ad-assets?lang=en"
+          },
+          {
+            "title": "TikTok Ads Help — View Performance Data for Playable Ads",
+            "url": "https://ads.tiktok.com/help/article/how-to-view-performance-data-for-playable-ads"
+          }
+        ]
+      },
+      "docPath": "channels/tiktok.md"
+    },
+    {
+      "channelId": "kwai",
+      "displayName": "Kwai",
+      "vendor": "Kuaishou (Kwai for Business)",
+      "status": "active",
+      "protocolFamily": "kwai-playable",
+      "campaignContext": {
+        "placementTypes": [
+          "in-feed-playable",
+          "rewarded-video-iec",
+          "interstitial-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": true,
+          "notes": "Kwai 是全部 21 个主流渠道中唯一强制要求在 .zip 根目录内置一张独立方形封面缩略图（1:1 比例、宽高 ≥ 720×720 px、大小 ≤ 300 KB、JPG 或 PNG 格式）并在 config.json 的 thumbnailName 字段中精确绑定的渠道。在投放后台层面，Kwai / SnackVideo 短视频信息流版位通常需配套前置导视视频（Lead-in Video）吸引点击或滑入试玩；Kwai Audience Network 联盟激励视频与插屏版位支持视频后挂接试玩尾卡或独立展示。"
+        },
+        "testingTools": [
+          {
+            "name": "Kwai for Business Ads Manager — Creative Center Playable Preview",
+            "url": "https://www.kwaiforbusiness.com/",
+            "usage": "登录 Kwai for Business 投放后台，在素材库（Asset Library / Creative Center）上传包含 index.html、config.json 与 thumbnail_* 缩略图的 .zip 包；系统先校验封面图尺寸/体积与 config.json 映射，通过后生成预览二维码或测试入口，使用安装海外版 Kwai 或 SnackVideo 客户端的 Android/iOS 真机扫码核验曝光（exposurePage）、开始试玩（startPlay）及商店跳转（openAppStore）。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "zip",
+        "zipLayout": "single-html",
+        "entryFile": "index.html",
+        "requiredFiles": [
+          "index.html",
+          "config.json",
+          "thumbnail_kwai.jpg|png"
+        ],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": {
+          "name": "Playable",
+          "thumbnailName": "thumbnail_kwai.jpg",
+          "version": "0.1.0"
+        },
+        "requiredInputs": [
+          {
+            "role": "thumbnail",
+            "fileNamePattern": "thumbnail_kwai.{jpg|png}",
+            "mediaTypes": [
+              "image/jpeg",
+              "image/png"
+            ],
+            "minWidth": 720,
+            "minHeight": 720,
+            "square": true,
+            "maxBytes": 307200
+          }
+        ],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "compressed-zip-bytes",
+        "maxFileCount": null,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": [
+          "https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js"
+        ]
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "kwai",
+        "sdkDependencyMode": "remote-loaded",
+        "remoteSdkUrl": "https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js",
+        "expectedGlobals": [
+          "ks_playable_exposurePage",
+          "ks_playable_openAppStore",
+          "ks_playable_startPlay"
+        ],
+        "ctaMethod": "window.ks_playable_openAppStore()",
+        "storeUrlSource": "platform-backend",
+        "lifecycleSignals": {
+          "ready": "window.ks_playable_exposurePage()",
+          "started": "window.ks_playable_startPlay()",
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "document visibilityState",
+          "audioVolume": null,
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js",
+          "ks_playable_exposurePage",
+          "ks_playable_startPlay",
+          "ks_playable_openAppStore"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.js",
+          "h5-js.kuaishou.com",
+          "window.location",
+          "location.href",
+          "location.replace"
+        ],
+        "notes": "静态预检器必须逐项核验：① 归档为扁平根目录 .zip 且压缩后总字节 ≤ 5,242,880 bytes（5 MB，含缩略图本身）；② 根目录同时存在 index.html、config.json 与符合 thumbnail_* 命名规则（仅含字母、数字、下划线与扩展名）的封面文件；③ 解析封面图片二进制魔数（JPEG FF D8 FF 或 PNG 89 50 4E 47）与真实像素尺寸，强制校验严格 1:1 正方形（width === height）、宽高均 ≥ 720 px、文件字节 ≤ 307,200 bytes（300 KB），且实际后缀与 config.json 的 thumbnailName 逐字符一致；④ HTML 静态加载海外 s1.kwai.net 官方 SDK（拦截误用国内快手 h5-js.kuaishou.com 的脚本），且代码中明文调用 ks_playable_exposurePage、ks_playable_startPlay 与 ks_playable_openAppStore；⑤ 无 mraid.js、无未授权外部请求、无 JS location 强跳。"
+      },
+      "reviewRedLines": [
+        "ZIP 根目录缺少方形缩略图，或缩略图不满足 1:1 正方形、宽高 ≥ 720×720 px、≤ 300 KB（307,200 bytes）、真实 JPG/PNG 字节签名要求，或实际文件名与 config.json 中的 thumbnailName 不匹配",
+        "压缩后 .zip 总体积超过 5 MB（5,242,880 bytes，注意缩略图体积计入该 5 MB 总额度），或外层多套一层文件夹",
+        "未加载海外 Kwai 官方 SDK（s1.kwai.net/.../kwai-playable-sdk.js），或遗漏调用 ks_playable_exposurePage()、ks_playable_startPlay()、ks_playable_openAppStore() 任一必接方法",
+        "误用中国大陆快手磁力引擎国内 SDK（如 h5-js.kuaishou.com），或包内文件名含空格、连字符（建议仅用字母、数字、下划线）及中文字符",
+        "包含 mraid.js、发起除官方 SDK 外的任何外部网络请求，或使用 window.location 强跳",
+        "未实现横竖屏自由旋转响应式适配，或在首次触摸前自动播放音频、自绘关闭按钮"
+      ],
+      "evidence": {
+        "grade": "B",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Kwai for Business Official Portal",
+            "url": "https://www.kwaiforbusiness.com/"
+          },
+          {
+            "title": "Kwai Overseas Playable SDK (Verified First-Party Script nlav11187)",
+            "url": "https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js"
+          }
+        ]
+      },
+      "docPath": "channels/kwai.md"
+    },
+    {
+      "channelId": "bigoads",
+      "displayName": "Bigo Ads",
+      "vendor": "BIGO (Bigo Ads)",
+      "status": "active",
+      "protocolFamily": "bigo-mraid",
+      "campaignContext": {
+        "placementTypes": [
+          "rewarded-video-iec",
+          "interstitial-playable",
+          "in-feed-playable",
+          "standalone-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "试玩 .zip 包需先在 Bigo Ads 后台素材库（Library -> Creative -> Playable Ads）独立上传过审，ZIP 内无需内置缩略图。创建广告组时，激励视频与 Likee 短视频信息流版位通常将 Playable 与前置主视频组合投放（视频结束后唤起互动尾卡）；BIGO Audience Network 部分插屏与独立试玩版位支持直接展示 Playable。"
+        },
+        "testingTools": [
+          {
+            "name": "BIGO Ads Playable Ads Test Demo (Android APK)",
+            "url": "https://www.bigoads.com/help/detail?id=144",
+            "usage": "从 Bigo Ads 官方帮助中心获取 Android 端测试工具（Playable Ads Test Demo APK）安装至测试机，填入托管试玩链接与目标应用商店地址，在真实 Bigo WebView 容器内检验 config.json 横竖屏旋转、BGY_MRAID.gameReady()/gameEnd() 生命周期及 BGY_MRAID.open() 商店唤起。"
+          },
+          {
+            "name": "BIGO Ads Console — Creative Library Playable Upload & Preview",
+            "url": "https://www.bigoads.com/",
+            "usage": "登录 Bigo Ads 投放控制台，进入 Library -> Creative -> Playable Ads 上传 .zip 归档，通过平台目录结构与包体静态检验后使用后台在线/扫码预览核对实机交互表现。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "zip",
+        "zipLayout": "single-html",
+        "entryFile": "index.html",
+        "requiredFiles": [
+          "index.html",
+          "config.json"
+        ],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": {
+          "orientation": 0
+        },
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "compressed-zip-bytes",
+        "maxFileCount": null,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": [
+          "https://static-web.likeevideo.com/as/common-static/big-data/dsp-public/bgy-mraid-sdk.js"
+        ]
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "bigoads",
+        "sdkDependencyMode": "remote-loaded",
+        "remoteSdkUrl": "https://static-web.likeevideo.com/as/common-static/big-data/dsp-public/bgy-mraid-sdk.js",
+        "expectedGlobals": [
+          "BGY_MRAID"
+        ],
+        "ctaMethod": "window.BGY_MRAID.open()",
+        "storeUrlSource": "platform-backend",
+        "lifecycleSignals": {
+          "ready": "window.BGY_MRAID.gameReady()",
+          "started": null,
+          "complete": "window.BGY_MRAID.gameEnd()",
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "document visibilityState",
+          "audioVolume": null,
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "static-web\\.likeevideo\\.com/as/common-static/big-data/dsp-public/bgy-mraid-sdk\\.js",
+          "\\bBGY_MRAID\\b",
+          "\\.open\\s*\\("
+        ],
+        "forbiddenCodePatterns": [
+          "test\\.bgdsp\\.com",
+          "bigoads_playable_sdk\\.js",
+          "mraid\\.js",
+          "(?:window\\.)?location\\.(?:href|replace)"
+        ],
+        "notes": "静态预检器必须重点拦截三类高危错误：① 误导出为单个 .html 而非扁平根目录 .zip（第一层必须直接包含 index.html 与 config.json，总压缩体积 < 5,242,880 bytes）；② 残留早已停止 DNS 解析的历史废弃域名 test.bgdsp.com/banner/playable/bigoads_playable_sdk.js，必须强制核验正式 Likee CDN 的 bgy-mraid-sdk.js；③ 误把 Bigo 当作标准 IAB MRAID 渠道而引入 mraid.js 或仅调用 window.mraid.open。同时检查代码中包含明文 BGY_MRAID 与 open 调用，且包内文件名仅含拉丁字母、数字、下划线与连字符。"
+      },
+      "reviewRedLines": [
+        "错误交付单文件 .html 而非 .zip，或 .zip 解压第一层根目录缺少 index.html 或 config.json（切勿多套一层外层目录）",
+        "压缩后 .zip 文件体积达到或超过 5 MB（5,242,880 bytes）",
+        "代码中仍引用已彻底失效（DNS NXDOMAIN）的旧测试域名 https://test.bgdsp.com/banner/playable/bigoads_playable_sdk.js，未使用正式 bgy-mraid-sdk.js",
+        "误当成通用 IAB MRAID 接入而包含 mraid.js，或未使用 window.BGY_MRAID.open() 触发商店跳转",
+        "运行时发起除官方 bgy-mraid-sdk.js 外的任何外部 HTTP/HTTPS 请求、动态拼接脚本依赖路径，或使用 window.location 重定向",
+        "首次用户真实交互前自动播放音频，或自绘关闭/跳过按钮，或包内文件名包含中文、空格及特殊字符"
+      ],
+      "evidence": {
+        "grade": "B",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "BIGO Ads Help Center — Playable Ads Operation & Technical Guide",
+            "url": "https://www.bigoads.com/help/detail?id=144"
+          },
+          {
+            "title": "BIGO Ads Official Production Playable SDK (bgy-mraid-sdk.js)",
+            "url": "https://static-web.likeevideo.com/as/common-static/big-data/dsp-public/bgy-mraid-sdk.js"
+          }
+        ]
+      },
+      "docPath": "channels/bigoads.md"
+    },
+    {
+      "channelId": "vungle",
+      "displayName": "Vungle",
+      "vendor": "Liftoff Monetize (formerly Vungle)",
+      "status": "active",
+      "protocolFamily": "vungle-postmessage",
+      "campaignContext": {
+        "placementTypes": [
+          "standalone-playable",
+          "rewarded-video-iec",
+          "interstitial-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "在 Liftoff Direct 自助后台（需联系 AM 开通 Playables 白名单权限）创建 Playables 创意时，标准结构为“前贴视频（16:9 或 9:16 MP4/MOV，推荐 15–30s、上限 61s、推荐 30–60 MB）+ Playable Endcard ZIP 包”；而在 Adaptive Creative（AC）自适应分发或全屏试玩广告位中，同一套 Playable 包也可按流量主版位设置作为独立全屏试玩（Standalone / Interstitial Playable）直接展示。无需提供包内缩略图附属文件。"
+        },
+        "testingTools": [
+          {
+            "name": "Liftoff / Vungle Creative Verifier App",
+            "url": "https://support.vungle.com/hc/en-us/articles/4908908675355-Test-Your-Playable-Asset-With-Our-Creative-Verifier",
+            "usage": "在 iOS 或 Android 测试真机下载安装 Creative Verifier App（https://vungle.com/creative-verifier/），保持手机屏幕解锁并读取 App 给出的局域网地址（如 http://192.168.1.xx:yyyy）；在同一局域网电脑浏览器打开该地址上传 .zip 包（根目录须含 index.html 与 parent.postMessage('download','*')），回到手机端点击 Test 即可在真实 Liftoff Monetize SDK 容器中验收交互、ASOI 跳转与横竖屏表现。"
+          },
+          {
+            "name": "Liftoff Direct Creative Manager Preview",
+            "url": "https://support.vungle.com/hc/en-us/articles/360057064312-Creative-Asset-Requirements",
+            "usage": "在 Liftoff Direct 后台上传配套视频与 Playable 资产后，使用 Creative Manager Preview 核验前贴视频与试玩尾卡的串联展示。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "zip",
+        "zipLayout": "single-html",
+        "entryFile": "index.html",
+        "requiredFiles": [
+          "index.html"
+        ],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": [
+          {
+            "id": "index-html-root",
+            "default": true,
+            "experimental": false,
+            "description": "ZIP 根目录主入口命名为 index.html（符合现行 Liftoff Creative Verifier 真机验收工具强制要求与主流上传入口）"
+          },
+          {
+            "id": "legacy-ad-html-root",
+            "default": false,
+            "experimental": false,
+            "description": "部分早期 Adaptive Creative 专属模板要求根目录主文件命名为 ad.html；若特定旧后台上传报缺少 ad.html，将根目录 index.html 重命名为 ad.html 即可"
+          }
+        ]
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "compressed-zip-bytes",
+        "maxFileCount": null,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "vungle",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "VungleHelper",
+          "mraid"
+        ],
+        "ctaMethod": "window.parent.postMessage('download', '*') (+ mraid.open when present)",
+        "storeUrlSource": "hybrid",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": "window.parent.postMessage('complete', '*')",
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "window 'ad-event-pause' / 'ad-event-resume' + document visibilityState",
+          "audioVolume": null,
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "allowed-via-complete",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "parent.postMessage",
+          "download",
+          "complete"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.js",
+          "document.location.reload"
+        ],
+        "notes": "静态预检应校验：(1) 产物为 ≤ 5 MB 的 .zip 且根目录扁平无嵌套子文件夹，主入口为 index.html（兼容特定旧模板 ad.html）；(2) 代码明文保留 parent.postMessage('download', '*') 与（仅限可玩 Playable）parent.postMessage('complete', '*')，严禁对 postMessage 消息字符串做混淆加密；(3) 严禁在 HTML 中引入 <script src=\"mraid.js\">、严禁调用 document.location.reload()、严禁出现外部 HTTP/HTTPS 资源请求。"
+      },
+      "reviewRedLines": [
+        "在同一点击事件或同一执行帧中同时发送 postMessage('complete', '*') 与 postMessage('download', '*')（Vungle 的 complete 在 ASOI 机制下会自动触发一次 download 跳店，双发会导致连续两次拉起商店并被审核秒拒）",
+        "把 postMessage('complete', '*') 绑定在下载按钮点击上，或在开局无交互时自动触发（complete 只能由真实玩法推进触发，官方要求通常 ≥ 3 次独立交互，开放式无终点玩法建议 ≥ 5 次交互）",
+        "静态/轻动效 Endcard 或第 1–2 次点击即跳店的全屏可点广告（FSC）发送了 complete 事件（非真正可玩的 Endcard / FSC 严禁包含 complete，只允许发送 download）",
+        "ZIP 包体积超过 5 MB（5,242,880 bytes）、使用嵌套子目录结构，或发起任何外部 HTTP/HTTPS 网络请求（Liftoff Monetize SDK 强依赖离线预缓存播放）",
+        "在 HTML 内声明 <script src=\"mraid.js\">、自行绘制右上角关闭按钮，或调用 document.location.reload() 重载页面",
+        "混淆了 Liftoff Monetize 直投包（本渠道 vungle，ZIP + postMessage）与 Liftoff Accelerate DSP 程序化包（liftoff 渠道，单文件 HTML + mraid.open）"
+      ],
+      "evidence": {
+        "grade": "A",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Liftoff / Vungle — Customize the Adaptive Creative Experience",
+            "url": "https://support.vungle.com/hc/en-us/articles/360057120251-Customize-the-Adaptive-Creative-Experience"
+          },
+          {
+            "title": "Liftoff / Vungle — Adaptive Creative Asset Requirements",
+            "url": "https://support.vungle.com/hc/en-us/articles/360061060131-Adaptive-Creative-Asset-Requirements"
+          },
+          {
+            "title": "Liftoff / Vungle — Dos and Don'ts of Adaptive Creative",
+            "url": "https://support.vungle.com/hc/en-us/articles/360056663752-Dos-and-Don-ts-of-Adaptive-Creative"
+          },
+          {
+            "title": "Liftoff / Vungle — Understand Adaptive Creative",
+            "url": "https://support.vungle.com/hc/en-us/articles/360056661852-Understand-Adaptive-Creative"
+          },
+          {
+            "title": "Liftoff / Vungle — Call the Liftoff Monetize SDK and ASOI",
+            "url": "https://support.vungle.com/hc/en-us/articles/360056671952-Call-the-Liftoff-Monetize-SDK-and-ASOI"
+          },
+          {
+            "title": "Liftoff / Vungle — Test Your Playable Asset With Our Creative Verifier",
+            "url": "https://support.vungle.com/hc/en-us/articles/4908908675355-Test-Your-Playable-Asset-With-Our-Creative-Verifier"
+          },
+          {
+            "title": "Liftoff / Vungle — Creative Asset Requirements (Liftoff Direct)",
+            "url": "https://support.vungle.com/hc/en-us/articles/360057064312-Creative-Asset-Requirements"
+          }
+        ]
+      },
+      "docPath": "channels/vungle.md"
+    },
+    {
+      "channelId": "yandex",
+      "displayName": "Yandex",
+      "vendor": "Yandex (Yandex Direct / Yandex Advertising Network)",
+      "status": "active",
+      "protocolFamily": "yandex-html5",
+      "campaignContext": {
+        "placementTypes": [
+          "display-html5-banner",
+          "interstitial-playable",
+          "rewarded-video-iec"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "depends-on-placement",
+          "thumbnailSidecarRequired": false,
+          "notes": "Yandex 投放生态存在极其关键的『双轨版位分化』：① Yandex Direct 标准 HTML5 横幅（Display / App 标准展示横幅）作为独立单元投放，无需前置视频，但受 512 KB ZIP 上限与固定尺寸 <meta name=\"ad.size\"> 硬性约束；② Yandex 移动应用推广（App Campaigns / YAN 应用内全屏插屏与激励互动席位）通常与广告组内的应用图标、文案、截图及视频组合竞价优选，ZIP 包内无需内置缩略图。"
+        },
+        "testingTools": [
+          {
+            "name": "Yandex Direct — HTML5 Creative Upload Validator & Live Sandbox",
+            "url": "https://direct.yandex.com/",
+            "usage": "在 Yandex Direct 创建展示横幅或移动应用广告时直接上传 .zip 包，平台上传校验器会立即对压缩体积（标准版位 ≤ 512 KB）、index.html 体积（< 500 KB）、文件数（≤ 20）、拉丁文件名字符集、扩展名白名单、ad.size 元标签及 yandexHTML5BannerApi.getClickURLNum(1) 点击调用做静态与沙盒检查，并在预览窗中实测新窗口跳转。"
+          },
+          {
+            "name": "Adfox / Yandex Mobile Ads Container Verification",
+            "url": "https://yandex.com/support/direct/en/efficiency/html5-banners",
+            "usage": "若通过 Adfox 或移动 SSP/DSP 专席投放应用内全屏富媒体/Playable，需在对应席位预览器中验证全屏自适应缩放及同步手势栈下的 window.open 未被移动 WebView 弹窗拦截器阻断。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "zip",
+        "zipLayout": "single-html",
+        "entryFile": "index.html",
+        "requiredFiles": [
+          "index.html"
+        ],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 524288,
+        "recommendedTargetBytes": 512000,
+        "sizeAccountingBasis": "compressed-zip-bytes",
+        "maxFileCount": 20,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": [
+          "css",
+          "gif",
+          "html",
+          "jpeg",
+          "jpg",
+          "js",
+          "json",
+          "png",
+          "svg"
+        ],
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "yandex",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "yandexHTML5BannerApi"
+        ],
+        "ctaMethod": "window.open(yandexHTML5BannerApi.getClickURLNum(1), '_blank')",
+        "storeUrlSource": "platform-backend",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "document visibilityState",
+          "audioVolume": null,
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "yandexHTML5BannerApi",
+          "getClickURLNum"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.js",
+          "window.location.href",
+          "location.replace"
+        ],
+        "notes": "下游渠道预检器针对 Yandex 强烈建议设计『双轨分档校验』：① 全版位硬性共性规则：必须为扁平 .zip 且内部有效文件数 ≤ 20；所有文件名仅含拉丁字符集 [-._~A-Za-z0-9]（严禁空格、西里尔俄文字母、中文字符）；所有文件扩展名必须落在 [css, gif, html, jpeg, jpg, js, json, png, svg] 白名单内（裸 .mp3/.mp4/.webp/.woff2 必须内联进 HTML）；代码明文包含 yandexHTML5BannerApi.getClickURLNum(1) 且零外部网络请求；② 分档体积与尺寸规则：『Yandex Direct 标准 HTML5 横幅档』强制校验 .zip ≤ 524,288 bytes（512 KB）、index.html < 512,000 bytes（500 KB）且 <head> 含合法固定尺寸 <meta name=\"ad.size\" content=\"width=...,height=...\">；『Yandex 移动应用内全屏 Playable 专席档』按 ≤ 5,242,880 bytes（5 MB）放行并允许响应式无固定 ad.size。"
+      },
+      "reviewRedLines": [
+        "未先确认目标投放版位就盲目交付：Yandex Direct 标准 HTML5 横幅硬性限制 .zip ≤ 512 KB（524,288 bytes）且 index.html < 500 KB，常规数 MB 的重度游戏包直接上传标准横幅位会 100% 报错超限！",
+        "ZIP 内文件总数超过 20 个，或包含白名单以外的独立媒体文件（如未内联的 .mp4、.mp3、.webp、.woff2），或文件名含空格、俄文西里尔字母、中文等非 [-._~A-Za-z0-9] 字符",
+        "CTA 未调用 yandexHTML5BannerApi.getClickURLNum(1) 动态获取点击归因 URL，或在异步定时器（setTimeout / Promise 动画回调）中延迟调用 window.open 导致被移动端浏览器拦截弹窗（popup-blocked）",
+        "投放 Yandex Direct 固定尺寸展示版位（如 320×480、480×320、300×250）时，<head> 缺少精确匹配的 <meta name=\"ad.size\" content=\"width=...,height=...\">",
+        "发起任何非包内的外部网络请求、未经点击自动弹窗跳转、首次交互前自动播放音频，或浅色背景横幅缺少与网页区分的可见浅边框"
+      ],
+      "evidence": {
+        "grade": "A",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Yandex Direct Help — Technical Requirements for HTML5 Banners",
+            "url": "https://yandex.com/support/direct/en/efficiency/html5-banners"
+          },
+          {
+            "title": "Yandex Direct Help — Ads for Mobile Apps",
+            "url": "https://yandex.com/support/direct/en/campaigns/mobile-apps-ads"
+          }
+        ]
+      },
+      "docPath": "channels/yandex.md"
+    },
+    {
+      "channelId": "snapchat",
+      "displayName": "Snapchat",
+      "vendor": "Snap Inc. (Snapchat Ads Manager)",
+      "status": "active",
+      "protocolFamily": "snapchat-playable",
+      "campaignContext": {
+        "placementTypes": [
+          "in-feed-playable",
+          "interstitial-playable"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "required",
+          "thumbnailSidecarRequired": false,
+          "notes": "在 Snapchat Ads Manager 创建 App Promotion（应用推广）广告时，App Playables 并不是裸投 HTML5，而是作为广告单元（支持 Single Image or Video Ads、Story Ads 或 AR Ads）的试玩附件（Playable Asset）挂载。投放后台必须先配置主广告视觉素材（Top Snap 竖屏前置视频或图片，推荐 1080x1920 9:16 竖屏视频），用户上滑或点击 CTA 后全屏拉起本 Playable .zip 包。主视觉视频在广告后台独立上传，不打入 ZIP 包内。"
+        },
+        "testingTools": [
+          {
+            "name": "Snapchat Ads Manager — Creative Library & Snapcode Preview",
+            "url": "https://ads.snapchat.com/",
+            "usage": "登录 Snapchat Ads Manager -> Creative Library（或在 App Promotion 创编流的 Playable Asset 区域）上传 .zip 包完成官方结构与大小校验；打开该创意详情获取生成的 Snapcode（通常数分钟生效，有效期 7 天），使用手机 Snapchat App 相机对准屏幕 Snapcode 长按即可在真机端完整试玩并验证 CTA 跳转。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "zip",
+        "zipLayout": "single-html",
+        "entryFile": "index.html",
+        "requiredFiles": [
+          "index.html",
+          "config.json"
+        ],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": {
+          "orientation": 1
+        },
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "compressed-zip-bytes",
+        "maxFileCount": null,
+        "maxInlineScriptBytes": null,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "snapchat",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "ScPlayableAd"
+        ],
+        "ctaMethod": "window.ScPlayableAd.onCTAClick()",
+        "storeUrlSource": "platform-backend",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "document visibilityState",
+          "audioVolume": null,
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "ScPlayableAd.onCTAClick"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.js",
+          "mraid.open",
+          "window.location"
+        ],
+        "notes": "Snapchat 预检四项硬指标：(1) 压缩后 .zip <= 5,242,880 bytes（5 MB）；(2) 扁平一级根目录校验——遍历所有非空 ZIP Entry 名称，严禁包含任何路径分隔符 '/'（禁止任何嵌套子文件夹，也禁止 __MACOSX/ 隐藏目录），且必须同时包含 index.html 与 config.json；(3) 解析根目录 config.json，严格断言 parsed.orientation === 1（竖屏独占，写 0 或 2 一律报错）；(4) 合并 HTML 与同级 JS（如有）扫描明文 ScPlayableAd.onCTAClick，并阻断任何历史遗留的 mraid.js / mraid.open 引用。"
+      },
+      "reviewRedLines": [
+        "作品仅支持横屏布局，或根目录 config.json 缺失、orientation 未设为 1（Snapchat App Playables 官方仅支持竖屏 Portrait，orientation 必须为 1！）",
+        "ZIP 包内存在嵌套子文件夹或外层包裹目录（Snapchat 官方要求所有文件平铺在一级根目录下，禁止子目录结构）",
+        "压缩后 .zip 包体超过 5 MB（5,242,880 bytes）",
+        "混入 mraid.js / mraid.open（历史工具常见错配），或未在用户点击 CTA 时调用明文 ScPlayableAd.onCTAClick()",
+        "运行时发起任何外部 HTTP/HTTPS 网络请求、动态加载远程素材，或使用 window.location 执行 JS 自动重定向"
+      ],
+      "evidence": {
+        "grade": "A",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Snapchat Business Help Center — App Playables",
+            "url": "https://businesshelp.snapchat.com/s/article/app-playables?language=en_US"
+          },
+          {
+            "title": "Snapchat Business Help Center — Ad Specifications",
+            "url": "https://businesshelp.snapchat.com/s/topic/0TO0y000000YVdPGAW/ad-specifications"
+          }
+        ]
+      },
+      "docPath": "channels/snapchat.md"
+    },
+    {
+      "channelId": "facebook-zip",
+      "displayName": "Facebook · ZIP",
+      "vendor": "Meta (Facebook / Instagram / Audience Network)",
+      "status": "active",
+      "protocolFamily": "facebook-playable",
+      "campaignContext": {
+        "placementTypes": [
+          "in-feed-playable",
+          "interstitial-playable",
+          "rewarded-video-iec"
+        ],
+        "companionAssets": {
+          "leadInVideoRequired": "required",
+          "thumbnailSidecarRequired": false,
+          "notes": "与单文件 facebook 一致，在 Meta Ads Manager 的 App Promotion 广告层级上传 Playable .zip 包时，强制要求在后台配套上传一段引导视频（Lead-in / Intro Video，带系统 Tap to Try 提示），用于在 Facebook / Instagram Feed、Stories、Reels 中吸引用户点击进入试玩；Audience Network 部分版位可直接全屏展示试玩或作为激励视频 IEC。引导视频在广告后台独立配置，不计入也不打入本 5 MB ZIP 包内。"
+        },
+        "testingTools": [
+          {
+            "name": "Meta Ads Manager — Playable Source Upload & Preview",
+            "url": "https://adsmanager.facebook.com/",
+            "usage": "在 App Promotion 广告编辑页选择上传 Playable .zip 归档，实时检验 5 MB 包体上限、100 文件数上限、根级 index.html 结构与拆分 JS 中的 FbPlayableAd.onCTAClick() 静态扫描，并在内置预览器验证点击回调。"
+          },
+          {
+            "name": "Meta Creative Hub",
+            "url": "https://business.facebook.com/latest/creativehub",
+            "usage": "导入 .zip 试玩包创建广告样机（Mockup），生成分享预览链接或推送至绑定账号的 Facebook / Instagram 手机端真机实测加载速度、相对路径解析与顶栏安全边距。"
+          }
+        ]
+      },
+      "delivery": {
+        "artifactFormat": "zip",
+        "zipLayout": "split-scripts",
+        "entryFile": "index.html",
+        "requiredFiles": [
+          "index.html",
+          "runtime.js",
+          "channel-adapter.js",
+          "runtime-artifact.js"
+        ],
+        "headMeta": [],
+        "headHostScripts": [],
+        "rootConfigJson": null,
+        "requiredInputs": [],
+        "accessModes": []
+      },
+      "packageLimits": {
+        "officialMaxBytes": 5242880,
+        "recommendedTargetBytes": 5000000,
+        "sizeAccountingBasis": "compressed-zip-bytes",
+        "maxFileCount": 100,
+        "maxInlineScriptBytes": 2097152,
+        "allowedZipExtensions": null,
+        "externalNetworkAllowed": false,
+        "allowedExternalUrls": []
+      },
+      "runtimeContract": {
+        "adseedAdapterId": "facebook",
+        "sdkDependencyMode": "host-provided",
+        "remoteSdkUrl": null,
+        "expectedGlobals": [
+          "FbPlayableAd"
+        ],
+        "ctaMethod": "FbPlayableAd.onCTAClick()",
+        "storeUrlSource": "platform-backend",
+        "lifecycleSignals": {
+          "ready": null,
+          "started": null,
+          "complete": null,
+          "retry": null,
+          "progress": null,
+          "endCardShown": null
+        },
+        "hostEvents": {
+          "visibility": "window.gameStart() / window.gameClose() (with document visibility fallback)",
+          "audioVolume": null,
+          "viewport": "window resize + host container bounds"
+        }
+      },
+      "creativeGuidelines": {
+        "orientations": [
+          "portrait",
+          "landscape"
+        ],
+        "audioDefaultMutedUntilInteraction": true,
+        "autoRedirectPolicy": "prohibited",
+        "customCloseButtonAllowed": false,
+        "tutorialHandPolicy": "allowed"
+      },
+      "validatorRules": {
+        "requiredCodePatterns": [
+          "FbPlayableAd.onCTAClick"
+        ],
+        "forbiddenCodePatterns": [
+          "mraid.js",
+          "XMLHttpRequest",
+          "window.location"
+        ],
+        "notes": "核心防误报规则（Playcools 真实排障教训）：解压 .zip 后，预检器必须将根目录 index.html 与包内所有外部 .js 文件（如 runtime.js、channel-adapter.js、game.js 等）的文本拼接合并后再扫描 FbPlayableAd.onCTAClick，严禁只读 index.html 否则会 100% 误报缺失跳转函数！同时校验：(1) 压缩后 .zip <= 5,242,880 bytes（5 MB）；(2) ZIP 内总文件数 <= 100；(3) index.html 必须直接位于 ZIP 一级根目录（禁止外层多套一级文件夹）；(4) 单个内联 <script> 块 <= 2 MB，所有本地资源须用相对路径且在包内真实存在；(5) 严禁 mraid.js 与任何外部 http(s):// 请求。"
+      },
+      "reviewRedLines": [
+        "压缩后 .zip 包体超过 5 MB（5,242,880 bytes）或 ZIP 内文件总数超过 100 个",
+        "未将大体积可执行脚本拆出 index.html（若仅把一个超过 2 MB 的全内联单 HTML 原封不动塞进 ZIP，仍会触发 Meta 对主入口 index.html / 单个内联 <script> 的 2 MB 审查上限而上传失败）",
+        "ZIP 一级根目录缺少 index.html（如打包文件夹时多套了一层外层目录 my-ad/index.html）或相对脚本路径无法解析",
+        "包含任何 mraid.js 引用、外部 HTTP/HTTPS 网络请求、window.location 重定向，或未保留明文 FbPlayableAd.onCTAClick() 调用",
+        "内部渠道预检工具解压 ZIP 时只扫描 index.html 而漏扫拆分出的外部 .js 文件，造成 Missing FbPlayableAd 假阳性误报"
+      ],
+      "evidence": {
+        "grade": "B",
+        "lastVerified": "2026-11-30",
+        "officialDocs": [
+          {
+            "title": "Meta for Developers — Playable Ads Overview",
+            "url": "https://developers.facebook.com/docs/app-ads/formats/playable-ad/"
+          },
+          {
+            "title": "Meta Business — Playable Ad Format",
+            "url": "https://www.facebook.com/business/ads/playable-ad-format"
+          }
+        ]
+      },
+      "docPath": "channels/facebook-zip.md"
+    }
+  ]
+}

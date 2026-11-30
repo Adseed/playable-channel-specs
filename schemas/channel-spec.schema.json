@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adseed.ai/schemas/playable-channel-spec.schema.json",
+  "title": "PlayableChannelSpec",
+  "description": "Machine-readable specification metadata for an ad network playable delivery channel.",
+  "type": "object",
+  "required": [
+    "channelId",
+    "displayName",
+    "vendor",
+    "status",
+    "protocolFamily",
+    "campaignContext",
+    "delivery",
+    "packageLimits",
+    "runtimeContract",
+    "creativeGuidelines",
+    "validatorRules",
+    "reviewRedLines",
+    "evidence"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "channelId": {
+      "type": "string",
+      "enum": [
+        "applovin",
+        "unity",
+        "ironsource",
+        "liftoff",
+        "chartboost",
+        "tapjoy",
+        "appier",
+        "adcolony",
+        "mraid",
+        "mintegral",
+        "facebook",
+        "moloco",
+        "smadex",
+        "google",
+        "tiktok",
+        "kwai",
+        "bigoads",
+        "vungle",
+        "yandex",
+        "snapchat",
+        "facebook-zip"
+      ]
+    },
+    "displayName": { "type": "string", "minLength": 1 },
+    "vendor": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["active", "legacy-compat"]
+    },
+    "protocolFamily": {
+      "type": "string",
+      "enum": [
+        "mraid",
+        "mraid-with-analytics",
+        "facebook-playable",
+        "google-exitapi",
+        "mintegral",
+        "tiktok-playable",
+        "kwai-playable",
+        "bigo-mraid",
+        "vungle-postmessage",
+        "snapchat-playable",
+        "smadex-tracking",
+        "yandex-html5"
+      ]
+    },
+    "campaignContext": {
+      "type": "object",
+      "required": ["placementTypes", "companionAssets", "testingTools"],
+      "additionalProperties": false,
+      "properties": {
+        "placementTypes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "standalone-playable",
+              "rewarded-video-iec",
+              "interstitial-playable",
+              "in-feed-playable",
+              "offerwall-playable",
+              "display-html5-banner"
+            ]
+          }
+        },
+        "companionAssets": {
+          "type": "object",
+          "required": ["leadInVideoRequired", "thumbnailSidecarRequired", "notes"],
+          "additionalProperties": false,
+          "properties": {
+            "leadInVideoRequired": {
+              "type": "string",
+              "enum": ["required", "depends-on-placement", "not-required"]
+            },
+            "thumbnailSidecarRequired": { "type": "boolean" },
+            "notes": { "type": "string" }
+          }
+        },
+        "testingTools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "url", "usage"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "url": { "type": ["string", "null"] },
+              "usage": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "required": [
+        "artifactFormat",
+        "zipLayout",
+        "entryFile",
+        "requiredFiles",
+        "headMeta",
+        "headHostScripts",
+        "rootConfigJson",
+        "requiredInputs",
+        "accessModes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "artifactFormat": {
+          "type": "string",
+          "enum": ["standalone-html", "zip"]
+        },
+        "zipLayout": {
+          "type": ["string", "null"],
+          "enum": ["single-html", "split-scripts", null]
+        },
+        "entryFile": { "type": "string" },
+        "requiredFiles": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "headMeta": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "content"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "content": { "type": "string" }
+            }
+          }
+        },
+        "headHostScripts": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "rootConfigJson": {
+          "type": ["object", "null"]
+        },
+        "requiredInputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "role",
+              "fileNamePattern",
+              "mediaTypes",
+              "minWidth",
+              "minHeight",
+              "square",
+              "maxBytes"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "role": { "type": "string" },
+              "fileNamePattern": { "type": "string" },
+              "mediaTypes": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "minWidth": { "type": "integer" },
+              "minHeight": { "type": "integer" },
+              "square": { "type": "boolean" },
+              "maxBytes": { "type": "integer" }
+            }
+          }
+        },
+        "accessModes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "default", "experimental", "description"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "default": { "type": "boolean" },
+              "experimental": { "type": "boolean" },
+              "description": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "packageLimits": {
+      "type": "object",
+      "required": [
+        "officialMaxBytes",
+        "recommendedTargetBytes",
+        "sizeAccountingBasis",
+        "maxFileCount",
+        "maxInlineScriptBytes",
+        "allowedZipExtensions",
+        "externalNetworkAllowed",
+        "allowedExternalUrls"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "officialMaxBytes": { "type": ["integer", "null"] },
+        "recommendedTargetBytes": { "type": "integer" },
+        "sizeAccountingBasis": {
+          "type": "string",
+          "enum": [
+            "single-html-bytes",
+            "compressed-zip-bytes",
+            "unpacked-total-bytes",
+            "downloaded-assets-and-code",
+            "unverified"
+          ]
+        },
+        "maxFileCount": { "type": ["integer", "null"] },
+        "maxInlineScriptBytes": { "type": ["integer", "null"] },
+        "allowedZipExtensions": {
+          "type": ["array", "null"],
+          "items": { "type": "string" }
+        },
+        "externalNetworkAllowed": { "type": "boolean" },
+        "allowedExternalUrls": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "runtimeContract": {
+      "type": "object",
+      "required": [
+        "adseedAdapterId",
+        "sdkDependencyMode",
+        "remoteSdkUrl",
+        "expectedGlobals",
+        "ctaMethod",
+        "storeUrlSource",
+        "lifecycleSignals",
+        "hostEvents"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "adseedAdapterId": { "type": "string" },
+        "sdkDependencyMode": {
+          "type": "string",
+          "enum": ["host-provided", "host-optional", "remote-loaded", "artifact-embedded"]
+        },
+        "remoteSdkUrl": { "type": ["string", "null"] },
+        "expectedGlobals": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "ctaMethod": { "type": "string" },
+        "storeUrlSource": {
+          "type": "string",
+          "enum": ["platform-backend", "bundle-store-destination", "hybrid"]
+        },
+        "lifecycleSignals": {
+          "type": "object",
+          "required": ["ready", "started", "complete", "retry", "progress", "endCardShown"],
+          "additionalProperties": false,
+          "properties": {
+            "ready": { "type": ["string", "null"] },
+            "started": { "type": ["string", "null"] },
+            "complete": { "type": ["string", "null"] },
+            "retry": { "type": ["string", "null"] },
+            "progress": { "type": ["string", "null"] },
+            "endCardShown": { "type": ["string", "null"] }
+          }
+        },
+        "hostEvents": {
+          "type": "object",
+          "required": ["visibility", "audioVolume", "viewport"],
+          "additionalProperties": false,
+          "properties": {
+            "visibility": { "type": "string" },
+            "audioVolume": { "type": ["string", "null"] },
+            "viewport": { "type": "string" }
+          }
+        }
+      }
+    },
+    "creativeGuidelines": {
+      "type": "object",
+      "required": [
+        "orientations",
+        "audioDefaultMutedUntilInteraction",
+        "autoRedirectPolicy",
+        "customCloseButtonAllowed",
+        "tutorialHandPolicy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "orientations": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["portrait", "landscape"] }
+        },
+        "audioDefaultMutedUntilInteraction": { "type": "boolean" },
+        "autoRedirectPolicy": {
+          "type": "string",
+          "enum": ["allowed-via-complete", "discouraged", "prohibited", "unknown"]
+        },
+        "customCloseButtonAllowed": { "type": "boolean" },
+        "tutorialHandPolicy": {
+          "type": "string",
+          "enum": ["allowed", "channel-sensitive", "unknown"]
+        }
+      }
+    },
+    "validatorRules": {
+      "type": "object",
+      "required": ["requiredCodePatterns", "forbiddenCodePatterns", "notes"],
+      "additionalProperties": false,
+      "properties": {
+        "requiredCodePatterns": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "forbiddenCodePatterns": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "reviewRedLines": {
+      "type": "array",
+      "minItems": 3,
+      "items": { "type": "string" }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["grade", "lastVerified", "officialDocs"],
+      "additionalProperties": false,
+      "properties": {
+        "grade": { "type": "string", "enum": ["A", "B", "C"] },
+        "lastVerified": { "type": "string" },
+        "officialDocs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["title", "url"],
+            "additionalProperties": false,
+            "properties": {
+              "title": { "type": "string" },
+              "url": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
