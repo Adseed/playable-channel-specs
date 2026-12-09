@@ -5,35 +5,43 @@ vendor: "Kuaishou (Kwai for Business)"
 status: active
 protocolFamily: kwai-playable
 campaignContext:
-  placementTypes: ["in-feed-playable", "rewarded-video-iec", "interstitial-playable"]
+  placementTypes: ["in-feed-playable"]
   companionAssets:
     leadInVideoRequired: depends-on-placement
     thumbnailSidecarRequired: true
-    notes: "Kwai 是全部 21 个主流渠道中唯一强制要求在 .zip 根目录内置一张独立方形封面缩略图（1:1 比例、宽高 ≥ 720×720 px、大小 ≤ 300 KB、JPG 或 PNG 格式）并在 config.json 的 thumbnailName 字段中精确绑定的渠道。在投放后台层面，Kwai / SnackVideo 短视频信息流版位通常需配套前置导视视频（Lead-in Video）吸引点击或滑入试玩；Kwai Audience Network 联盟激励视频与插屏版位支持视频后挂接试玩尾卡或独立展示。"
+    notes: "Kwai 是全部 21 个主流渠道中唯一在官方规范里强制要求在 .zip 内与 index.html 同级附带 1:1 方形封面缩略图（PNG/JPG/JPEG、最低 720×720 px、≤ 300 KB、命名格式 thumbnail_<name>.<ext> 且仅含字母/数字/下划线）并在同级 config.json 的 thumbnailName 字段声明的渠道。官方《Kwai Playable Ads 试玩广告》文档展示了信息流试玩（In-Feed Playable）的两种前置视频过渡样式（单按钮 Floating Style 与双按钮 Double Button Style），通常需配套信息流视频素材（9:16 MP4、5s–10min、≤ 100 MB）。官方《Product Manual of Rewarded Ads Delivery》明确记载激励广告当时暂不支持试玩创意展示（计划后续优化），其他版位（激励/联盟插屏）当前是否开放试玩须向 Kwai AM 确认。"
   testingTools:
-    - name: "Kwai for Business Ads Manager — Creative Center Playable Preview"
-      url: "https://www.kwaiforbusiness.com/"
-      usage: "登录 Kwai for Business 投放后台，在素材库（Asset Library / Creative Center）上传包含 index.html、config.json 与 thumbnail_* 缩略图的 .zip 包；系统先校验封面图尺寸/体积与 config.json 映射，通过后生成预览二维码或测试入口，使用安装海外版 Kwai 或 SnackVideo 客户端的 Android/iOS 真机扫码核验曝光（exposurePage）、开始试玩（startPlay）及商店跳转（openAppStore）。"
+    - name: "Kwai for Business Ads Manager — Playable Ads Upload & Interactive Preview"
+      url: "https://ads.kwai.com/"
+      usage: "登录 Kwai for Business Ads Manager（需广告主账号），进入 Assets -> Playable Ads 点击 Upload 上传 .zip 压缩包（默认使用压缩包文件名作为创意名）；上传后进入 Preview and Test Playable Ads 交互预览窗口（支持 Rotate Screen 旋转与 Refresh 刷新），必须在预览框内模拟用户点击与试玩，触发全部 3 项回调检测（Playable impression callback method success / StartPlay callback method success / CTA download button callback method success；PC 预览环境下由官方 SDK 通过 window.parent.postMessage 向父窗口上报 AD_PLAYABLE_EXPOSUREPAGE / AD_PLAYABLE_STARTPLAY / AD_PLAYABLE_OPENAPPSTORE），任一接口未调用均无法保存。"
 delivery:
   artifactFormat: zip
   zipLayout: single-html
   entryFile: "index.html"
-  requiredFiles: ["index.html", "config.json", "thumbnail_kwai.jpg|png"]
+  requiredFiles: ["index.html", "config.json", "thumbnail_*.{jpg|jpeg|png}"]
   headMeta: []
   headHostScripts: []
   rootConfigJson:
     name: "Playable"
-    thumbnailName: "thumbnail_kwai.jpg"
     version: "0.1.0"
+    thumbnailName: "thumbnail_kwai.jpg"
   requiredInputs:
     - role: "thumbnail"
-      fileNamePattern: "thumbnail_kwai.{jpg|png}"
+      fileNamePattern: "thumbnail_*.{jpg|jpeg|png}"
       mediaTypes: ["image/jpeg", "image/png"]
       minWidth: 720
       minHeight: 720
       square: true
       maxBytes: 307200
-  accessModes: []
+  accessModes:
+    - id: "single-root-folder-zip"
+      default: true
+      experimental: false
+      description: "遵循官方《Kwai Playable Ads 试玩广告》打包要求：将 index.html、config.json、thumbnail_*.{jpg|jpeg|png} 与试玩资源放入单一文件夹（如 Content/）后直接压缩该文件夹生成同名 <FolderName>.zip，且生成后严禁重命名 .zip 文件"
+    - id: "flat-root-zip"
+      default: false
+      experimental: true
+      description: "将 index.html、config.json 与 thumbnail_* 直接置于 .zip 第一层根目录（无外层包裹目录）；官方公开文档未声明兼容扁平结构，投放前须在 Kwai Ads Manager 实际上传验收或向 AM 确认"
 packageLimits:
   officialMaxBytes: 5242880
   recommendedTargetBytes: 5000000
@@ -47,7 +55,7 @@ runtimeContract:
   adseedAdapterId: kwai
   sdkDependencyMode: remote-loaded
   remoteSdkUrl: "https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js"
-  expectedGlobals: ["ks_playable_exposurePage", "ks_playable_openAppStore", "ks_playable_startPlay"]
+  expectedGlobals: ["ks_playable_exposurePage", "ks_playable_startPlay", "ks_playable_openAppStore"]
   ctaMethod: "window.ks_playable_openAppStore()"
   storeUrlSource: platform-backend
   lifecycleSignals:
@@ -66,105 +74,145 @@ creativeGuidelines:
   audioDefaultMutedUntilInteraction: true
   autoRedirectPolicy: prohibited
   customCloseButtonAllowed: false
-  tutorialHandPolicy: allowed
+  tutorialHandPolicy: unknown
 validatorRules:
   requiredCodePatterns:
-    - "https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js"
+    - "https://s1\\.kwai\\.net/kos/s101/nlav11187/playable/kwai-playable-sdk\\.js"
     - "ks_playable_exposurePage"
     - "ks_playable_startPlay"
     - "ks_playable_openAppStore"
   forbiddenCodePatterns:
-    - "mraid.js"
-    - "h5-js.kuaishou.com"
-    - "window.location"
-    - "location.href"
-    - "location.replace"
-  notes: "静态预检器必须逐项核验：① 归档为扁平根目录 .zip 且压缩后总字节 ≤ 5,242,880 bytes（5 MB，含缩略图本身）；② 根目录同时存在 index.html、config.json 与符合 thumbnail_* 命名规则（仅含字母、数字、下划线与扩展名）的封面文件；③ 解析封面图片二进制魔数（JPEG FF D8 FF 或 PNG 89 50 4E 47）与真实像素尺寸，强制校验严格 1:1 正方形（width === height）、宽高均 ≥ 720 px、文件字节 ≤ 307,200 bytes（300 KB），且实际后缀与 config.json 的 thumbnailName 逐字符一致；④ HTML 静态加载海外 s1.kwai.net 官方 SDK（拦截误用国内快手 h5-js.kuaishou.com 的脚本），且代码中明文调用 ks_playable_exposurePage、ks_playable_startPlay 与 ks_playable_openAppStore；⑤ 无 mraid.js、无未授权外部请求、无 JS location 强跳。"
+    - "mraid\\.js"
+    - "h5-js\\.kuaishou\\.com"
+    - "window\\.location"
+    - "location\\.href"
+    - "location\\.replace"
+    - "location\\.assign"
+  notes: "静态预检器应逐项核验：① 归档为 .zip 且压缩后总体积 < 5 MB（≤ 5,242,880 bytes，含缩略图本身）；② 按官方打包要求将 index.html、config.json、thumbnail_* 与其余资源置于单一文件夹内直接压缩为同名 .zip 且不改名（若使用扁平根目录结构须先在 Ads Manager 实测确认）；③ 解析封面图真实二进制格式（JPEG/PNG）与像素尺寸，强制校验严格 1:1 正方形、宽和高均 ≥ 720 px、单文件 ≤ 307,200 bytes（300 KB）、文件名以 thumbnail_ 开头且仅含字母/数字/下划线与扩展名，并与 config.json 中 thumbnailName 逐字符一致，同时 config.json 须包含 name 与 version；④ HTML 在业务 JS 之前静态加载海外 s1.kwai.net 官方 SDK（拦截误用国内快手 h5-js.kuaishou.com），且代码中调用 ks_playable_exposurePage、ks_playable_startPlay 与 ks_playable_openAppStore；⑤ 不含 mraid.js、不含 JS 重定向与外部内容链接。"
 reviewRedLines:
-  - "ZIP 根目录缺少方形缩略图，或缩略图不满足 1:1 正方形、宽高 ≥ 720×720 px、≤ 300 KB（307,200 bytes）、真实 JPG/PNG 字节签名要求，或实际文件名与 config.json 中的 thumbnailName 不匹配"
-  - "压缩后 .zip 总体积超过 5 MB（5,242,880 bytes，注意缩略图体积计入该 5 MB 总额度），或外层多套一层文件夹"
-  - "未加载海外 Kwai 官方 SDK（s1.kwai.net/.../kwai-playable-sdk.js），或遗漏调用 ks_playable_exposurePage()、ks_playable_startPlay()、ks_playable_openAppStore() 任一必接方法"
-  - "误用中国大陆快手磁力引擎国内 SDK（如 h5-js.kuaishou.com），或包内文件名含空格、连字符（建议仅用字母、数字、下划线）及中文字符"
-  - "包含 mraid.js、发起除官方 SDK 外的任何外部网络请求，或使用 window.location 强跳"
-  - "未实现横竖屏自由旋转响应式适配，或在首次触摸前自动播放音频、自绘关闭按钮"
+  - "压缩后 .zip 总体积超过 5 MB（官方《Kwai Playable Ads 试玩广告》要求 < 5 MB，物料规范要求 ≤ 5 MB，缩略图计入总包大小）"
+  - "ZIP 目录结构或文件名不合规：官方要求将全部试玩文件置于单一文件夹内直接压缩且生成的 .zip 不允许重命名；文件命名含非法字符（官方物料规范仅允许字母、数字和下划线，试玩对接文档说明一般文件名可含中划线，封面图仅支持字母、数字、下划线且必须以 thumbnail_ 开头）"
+  - "缺少与 index.html 同级的封面缩略图，或封面不满足 PNG/JPG/JPEG、1:1 正方形、≥ 720×720 px、≤ 300 KB，或缺少同级 config.json（必填 name、version 并配置与封面实际文件名一致的 thumbnailName）"
+  - "未加载海外 Kwai 官方 SDK（https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js），或遗漏调用 ks_playable_exposurePage()、ks_playable_startPlay()、ks_playable_openAppStore()（Ads Manager 预览框内三项回调检测任一未触发均无法保存）"
+  - "试玩全流程未提供可随时显示的下载/安装 CTA 按钮并经由 ks_playable_openAppStore() 跳转应用商店，或自行添加外层落地页包装"
+  - "采用 mraid.js 格式、包含 JavaScript 重定向或外部内容链接，或未适配多机型及横竖屏自由旋转"
 evidence:
-  grade: B
-  lastVerified: "2026-11-30"
+  grade: A
+  lastVerified: "2026-12-09"
   officialDocs:
-    - title: "Kwai for Business Official Portal"
-      url: "https://www.kwaiforbusiness.com/"
-    - title: "Kwai Overseas Playable SDK (Verified First-Party Script nlav11187)"
+    - title: "Kwai for Business — Kwai Playable Ads 试玩广告（官方对接文档）"
+      url: "https://docs.qingque.cn/d/home/eZQDuUN8tyPc5aOUpyugvAZJE?identityId=1oE4GTTVnRk"
+    - title: "Kwai for Business Manual: Ads Material Specification (Playable Ads Section)"
+      url: "https://docs.qingque.cn/d/home/eZQBtk9V_ed5z4D6mPy513NId?identityId=1oEElSWqQi3"
+    - title: "Kwai Overseas Playable SDK (Live Production Script nlav11187)"
       url: "https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js"
+    - title: "Kwai for Business — Product Manual of Rewarded Ads Delivery"
+      url: "https://docs.qingque.cn/d/home/eZQDoU-Kbu_UtmLdlrB0s2uJe?identityId=1oEFnqoS88a"
 ---
 
 # Kwai（快手海外商业化）渠道投放规范与工程实践（`kwai`）
 
 ## 1. 渠道定位与投放版位
 
-`kwai` 面向 **Kwai for Business（快手国际化商业平台）**，核心覆盖拉丁美洲（尤其是巴西主力市场）、东南亚（印尼等市场以 **SnackVideo** 品牌运营）以及中东/北非高增长新兴市场。
+`kwai` 面向 **Kwai for Business（快手国际化商业平台，同时覆盖 Kwai 与 SnackVideo 海外市场）**。快手海外商业化官方入口为 [Kwai Ads Manager](https://ads.kwai.com/)、[Kwai Business Center](https://business.kwai.com/)、[Kwai Creative Portal](https://creative.kwai.com/portal) 与 [Kwai Marketing API 文档中心](https://developers.kwai.com/documentation)，其中完整产品手册通过官方轻雀文档库（Advertising Library）对外分发。
 
-在全部 21 个主流出海试玩渠道中，`kwai` 具有一个独一无二的硬性工程特征：**它是唯一强制要求在导出打包阶段额外收集一张独立 1:1 方形封面缩略图（Thumbnail Sidecar），直接打入 `.zip` 第一层根目录并在 `config.json` 中显式绑定的渠道**。
+在全部 21 个主流出海试玩渠道中，`kwai` 有两项鲜明的一手规范特征：
+1. **强制包内 1:1 方形封面缩略图 + `config.json`**：要求与 `index.html` 同级附带 `thumbnail_<name>.<ext>` 方形封面图，并在 `config.json` 中声明 `name`、`version` 与 `thumbnailName`；
+2. **后台上传交互式三回调门禁**：上传至 Ads Manager 后，必须在「Preview and Test Playable Ads」弹窗内实际交互并触发曝光、开玩、跳店 3 个 SDK 回调，否则无法保存素材。
 
-### 投放版位与后台配套素材（Companion Assets）
+### 投放版位与配套素材（基于一手文档核实）
 
-| 流量范围 | 核心版位类型 | 配套素材要求 | 容器环境与人群特征 |
-| --- | --- | --- | --- |
-| **Kwai / SnackVideo 主端** | 短视频信息流试玩（In-Feed Playable） | **ZIP 内必带 1:1 缩略图**；广告组创建时通常需搭配前置导视短视频（Lead-in Video，推荐 9:16 竖版）与推广文案引导用户点击/滑入试玩 | 强 Android 设备占比（中低端安卓机型集中），竖屏短视频流右侧与底部有原生社交互动按钮与下载条浮层 |
-| **Kwai Audience Network（联盟流量）** | 激励视频尾卡（Rewarded Video IEC）、全屏插屏试玩（Interstitial Playable） | **ZIP 内必带 1:1 缩略图**；激励视频版位与主视频组合，在视频结束后拉起互动试玩 | 覆盖合作游戏与工具 App，同时存在竖屏与横屏展示场景，要求试玩支持横竖屏自由旋转适配 |
+| 投放版位 | 一手文档验证状态 | 展示形式与配套素材说明 |
+| --- | --- | --- |
+| **信息流试玩广告（In-Feed Playable）** | **已验证（官方主版位）** | 官方《Ads Material Specification》将试玩归类在 `Performance Ads -> Playable Ads ｜ 信息流试玩广告`。官方《Kwai Playable Ads 试玩广告》给出两种前置视频引导样式：① **单按钮样式（Floating Style）**：试玩按钮（3s）→ 下载按钮出现（5s）→ 试玩加载（8s），5s 后自动进入试玩；② **双按钮样式（Double Button Style）**：试玩与下载按钮同时出现（3s）→ 试玩加载（9s）→ 5s 后进入试玩。信息流视频素材规格为 MP4（H.264/HEVC/MPEG-4）、9:16、5s–10min、≤ 100 MB、≥ 500p（推荐 720×1080）、≥ 516 kbps、≥ 20 fps、AAC 有声 ≥ 64 kbps。 |
+| **激励广告（Rewarded Ads）** | **公开手册标注不支持（须向 AM 核实最新状态）** | 官方《Product Manual of Rewarded Ads Delivery》Q3/A3 明确写道：*"The current Rewarded Ads do not support the display of playable ads, interactive styles and other ad creatives. Optimization will be made later to support them."* |
+| **联盟 / 插屏试玩（Audience Network / Interstitial）** | **未在公开一手试玩文档中记录** | 公开的 Kwai 试玩技术文档与物料规范均未记载联盟插屏/激励尾卡试玩接入说明；如账户开通此类版位，须向 Kwai AM 确认具体素材与 SDK 要求。 |
+| **Marketing API 资产能力** | **已验证（仅支持查询）** | 官方 [Kwai for Business Marketing API](https://developers.kwai.com/documentation) 明确注明：「视频素材支持上传和查询；人群、头像、试玩、互动素材只能查询」，因此试玩包须通过 Ads Manager 网页后台上传并通过预览门禁。 |
 
-> **⚠️ 严禁混淆海外 Kwai for Business 与国内快手磁力引擎**：
-> - **海外 `kwai`（本规范）**：面向海外 Kwai / SnackVideo 商业化后台，静态加载海外 CDN `https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js`，暴露 `window.ks_playable_exposurePage`、`window.ks_playable_startPlay`、`window.ks_playable_openAppStore` 三个全局函数；
-> - **国内快手磁力引擎**：面向中国大陆快手主站与快手联盟，历史模板曾使用 `h5-js.kuaishou.com` 等国内域名脚本与国内审核体系，**切勿在海外包中混入国内域名脚本**。
+> **⚠️ 区分海外 Kwai for Business 与中国大陆快手磁力引擎 / 快手小游戏**：
+> - **海外 `kwai`（本规范）**：面向海外 Kwai / SnackVideo 商业化（SDK 源码标记 `env: "oversea"`、`source: "kwai-i18n-ad-playable-sdk"`），静态加载海外 CDN `https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js`，调用 `window.ks_playable_exposurePage`、`window.ks_playable_startPlay`、`window.ks_playable_openAppStore`；
+> - **国内快手体系**：国内快手广告或快手小游戏试玩分包（`meta.type='playable'`）属于独立生态，请勿在海外试玩包中混入国内域名脚本（如历史 `h5-js.kuaishou.com`）。
 
 ---
 
 ## 2. 交付包规格与大小口径
 
+### 2.1 交付形态与目录结构（⚠️ 注意官方单目录压缩与禁止改名规则）
+
 - **交付形态**：**`.zip` 压缩归档**。
-- **根目录“三件套”硬性结构（严禁嵌套外层目录）**：
+- **官方《Kwai Playable Ads 试玩广告》明确规定的打包结构**：
   ```text
-  kwai-playable.zip
-  ├── index.html            # [必需] 唯一入口 HTML（内联全部业务脚本、样式与游戏媒体）
-  ├── config.json           # [必需] 声明试玩名称、版本号及缩略图精确文件名
-  └── thumbnail_kwai.jpg    # [必需] 1:1 方形封面图（或 thumbnail_kwai.png，后缀须与实际格式一致）
+  Content.zip                 # 直接压缩 Content 文件夹生成，生成后严禁重命名 .zip！
+  └── Content/                # 单一外层根目录（文件夹名可自定义，但须与 .zip 同名）
+      ├── index.html          # [必需] 一级目录主 HTML 入口
+      ├── config.json         # [必需] 声明 name、version 与 thumbnailName
+      ├── thumbnail_kwai.jpg  # [必需] 1:1 方形封面图（与 index.html 同级，支持 PNG/JPG/JPEG）
+      └── ...                 # [可选] 官方结构树标注 `- xxx`，允许拆分的本地静态资源；也可将脚本与资源内联进 index.html
   ```
-- **大小计算口径（含缩略图总包预算）**：
-  - 官方硬性上限：**压缩后的 `.zip` 总大小 ≤ 5 MB（5,242,880 bytes）**；
-  - 工程推荐目标：**≤ 5,000,000 bytes**；
-  - **预算核算提示**：由于缩略图文件最高可达 `300 KB`（且 JPEG/PNG 在 ZIP 内几乎无法二次压缩），为游戏本体 `index.html` 预留的压缩后体积实际上需要控制在 **4.7 MB 以内**，否则拼装缩略图后总 `.zip` 极易突破 5 MB 红线！
-- **命名字符集与网络限制**：
-  - 包内文件名与目录名建议严格仅使用 **英文字母、数字、下划线（`_`）与扩展名点号（`.`）**（避免空格、中文、特殊符号甚至连字符，部分 Kwai 解析脚本对文件名正则匹配严格，封面必须以 `thumbnail_` 开头）；
-  - 除 `<head>` 中静态引入的唯一官方 `kwai-playable-sdk.js` 外，**严禁发起任何外部 HTTP/HTTPS 网络请求**，严禁引入 `mraid.js`，严禁使用 JS `window.location` 强跳。
+  官方中文文档原文要求：
+  > 「一级目录中的主 `.html` 文件应命名为 `index.html`，另外**直接将根目录 `Content`（可任意名称）进行压缩（所有的试玩资源处于一个文件夹中，对这个文件夹进行压缩），生成 zip 包，进行使用，生成的 zip 不允许再修改名称，否则后续上传使用会出现异常**。」
+- **关于扁平根目录 `.zip`（无外层文件夹）的说明**：
+  - 官方英文版表述 *"The main .html file in the first-level directory should be named index.html"* 配合结构示例 `- Content // ✅`，实质是将 `Content/` 作为试玩内容一级目录。若工程工具链默认输出无外层文件夹的扁平 `.zip`（直接把 `index.html`、`config.json`、`thumbnail_*` 放在归档根目录），**公开文档并未声明后台是否兼容扁平结构**，上线前务必在 Kwai Ads Manager 实测上传，或直接按官方要求打成「同名单一目录包裹 + 不改名」的 `.zip`。
+
+### 2.2 包体大小口径
+
+- **官方硬性上限**：
+  - 《Ads Material Specification》：`≤ 5MB (After compression)`；
+  - 《Kwai Playable Ads 试玩广告》：`< 5MB after compression`（中文原文：`文件压缩后必须小于5MB`）。
+  - 按严格边界应控制在 **< 5,242,880 bytes（5 MB，压缩后 `.zip` 总大小，含封面缩略图本身）**；
+- **工程推荐目标**：**≤ 5,000,000 bytes**；
+- **预算核算提示**：由于封面缩略图最高允许 `300 KB`（且 JPEG/PNG 几乎无法在 ZIP 内二次压缩），游戏主体资源压缩后应尽量控制在 **4.7 MB 以内**，避免加上缩略图后总 `.zip` 超限。
+
+### 2.3 命名字符集与网络限制
+
+- **文件名字符集（两份官方文档略有差异，建议取交集）**：
+  - 《Ads Material Specification》规定：`File Name: Only contain letters, numbers, and underscores`（仅限英文字母、数字、下划线）；
+  - 《Kwai Playable Ads 试玩广告》规定：一般文件名允许字母、数字、下划线/中划线（`letters, numbers, and underscores/midcores`），但**封面缩略图仅允许字母、数字和下划线**且必须以 `thumbnail_` 开头；
+  - **最佳实践**：包内所有目录、文件与 `.zip` 文件名统一仅使用 **ASCII 英文字母、数字、下划线（`_`）与扩展名点号（`.`）**（禁用空格、中文及特殊符号），可同时满足两份官方文档的最严口径。
+  - 上传后后台默认以 `.zip` 文件名作为创意名称（`Creative Name: The default is the file name`）。
+- **外部链接与格式禁令（两份官方文档一致明确）**：
+  - **严禁 JavaScript 重定向**（`Playable creatives cannot contain any JavaScript redirects`）；
+  - **严禁包含指向外部内容的链接**（`Do not include links to external content in your ads`）——除官方 `kwai-playable-sdk.js` 脚本外，不发起任何外部资源加载或网络请求；
+  - **严禁使用 `mraid.js` 格式**（`Playable creatives should not be in mraid.js format`）。
 
 ---
 
 ## 3. 方向、视口与附属文件
 
-### 3.1 必填方形缩略图（Thumbnail Sidecar）准入规格
+### 3.1 必填方形封面缩略图（Playable Cover / Thumbnail）
 
-下游创意制作或渠道预检产品必须在打包/上传前对缩略图执行严格的二进制级校验：
+两份官方一手文档（《Ads Material Specification》与《Kwai Playable Ads 试玩广告》）完全一致地规定了以下硬性准入条件：
 
-| 校验维度 | 硬性要求 | 常见拒审/解析失败原因 |
+| 校验维度 | 官方硬性要求 | 常见失败/拒收原因 |
 | --- | --- | --- |
-| **存放位置与命名** | 位于 `.zip` 第一层根目录（与 `index.html` 同级），符合 `thumbnail_*****.{jpg\|png}` 规则（Adseed 统一生成 `thumbnail_kwai.jpg` 或 `thumbnail_kwai.png`） | 放进 `assets/` 子目录，或未以 `thumbnail_` 开头 |
-| **图片格式与魔数** | 仅限标准 **`image/jpeg`（`.jpg`）** 或 **`image/png`（`.png`）**，文件头字节签名必须与扩展名一致 | 把 `.webp` 图片直接手动改后缀名为 `.jpg`，导致后台解码封面直接报错 |
-| **宽高比与最低分辨率** | 严格 **1:1 正方形（`width === height`）**，且宽、高均 **≥ 720 px**（即最低 `720 × 720 px`，推荐 `720×720` 或 `1080×1080`） | 上传 `720×1280` 竖图、差 1 像素（如 `720×719`）或低于 `720×720` |
-| **单文件体积上限** | **≤ 300 KB（307,200 bytes）** | 未压缩的 `1080×1080` PNG 极易达到 800 KB ~ 1.5 MB，直接触发超限拦截 |
+| **存放位置与命名** | 独立添加，与 `index.html` 处于同级目录；必须采用 `thumbnail_<图片名>.<扩展名>` 格式（文档示例 `thumbnail_*****.JPG`，仅支持字母、数字、下划线） | 放进子目录、未以 `thumbnail_` 开头、或包含中划线/空格/中文 |
+| **图片格式与魔数** | 仅支持 **PNG / JPG / JPEG**，文件内容魔数须与扩展名一致 | 将 `.webp` 改后缀伪装为 `.jpg`，导致平台解码报错 |
+| **宽高比与最低分辨率** | 严格 **1:1** 比例，最小 **720 × 720 px** | 上传竖图（如 720×1280）、宽高差 1 px、或低于 720×720 |
+| **单文件体积上限** | 最大 **300 KB（307,200 bytes）** | 高分辨率 PNG 轻易超过 300 KB，直接触发超限拦截 |
 
-### 3.2 根目录 `config.json` 规范
+> **命名工程建议**：官方仅要求前缀为 `thumbnail_` 且仅含 `[A-Za-z0-9_]`（并未限定必须叫 `thumbnail_kwai`）；在自动化打包中可按实际图片格式统一命名为 `thumbnail_kwai.jpg` 或 `thumbnail_kwai.png`，并与 `config.json` 中的 `thumbnailName` 保持逐字符（含大小写）完全一致。
 
-Adseed 与生产验证通过的标准 `config.json` 结构如下：
+### 3.2 同级 `config.json` 规范
+
+官方《Kwai Playable Ads 试玩广告》规定在试玩一级目录（与 `index.html` 同级）放置 `.json` 格式的 `config.json`，包含必填字段 `name`、`version` 以及封面映射字段 `thumbnailName`：
 
 ```json
 {
   "name": "Playable",
-  "thumbnailName": "thumbnail_kwai.jpg",
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "thumbnailName": "thumbnail_*****.JPG"
 }
 ```
 
-- **动态扩展名绑定不变量**：若用户提供的是 PNG 格式封面，包内文件必须命名为 `thumbnail_kwai.png`，同时 `config.json` 中的 `thumbnailName` **必须同步写为 `"thumbnail_kwai.png"`**，两者逐字符（含大小写）严格对齐。
-- **横竖屏自由旋转适配**：Kwai 官方要求试玩创意支持多机型屏幕比例与横竖屏自由旋转切换，通过监听 `window.resize` 实时重算视口布局，不依赖锁死单一分辨率。
+- **动态扩展名一致性**：若封面图实际为 PNG（如 `thumbnail_kwai.png`）或小写 JPG（`thumbnail_kwai.jpg`），`thumbnailName` 必须与实际文件名逐字符一致。
+- **无官方 `orientation` 字段**：与 TikTok（`playable_orientation`）或 Bigo（`orientation`）不同，Kwai 官方两份试玩文档**均未**在 `config.json` 中定义方向字段，请勿将其他渠道的 `config.json` 字段照搬至 Kwai。
+
+### 3.3 多机型与横竖屏自由旋转适配
+
+两份官方文档均明确要求：
+> `Playable creative need to support several types of device model. Must can be adapted to both landscape and portrait mode, and supported for free rotate.`（必须适配多种机型，同时支持横屏与竖屏模式并支持自由旋转。）
+
+Ads Manager 的交互预览框顶部直接提供 **Rotate Screen** 按钮用于人工验证横竖屏切换，创意应监听 `window.resize` 动态重构画布与 UI，不可锁死单一方向或固定像素分辨率。
 
 ---
 
@@ -172,38 +220,50 @@ Adseed 与生产验证通过的标准 `config.json` 结构如下：
 
 ### 4.1 远程加载官方 SDK
 
-在 `index.html` 的 `<head>`（位于业务代码之前）静态加载海外 Kwai Playable SDK：
+- **官方验证线上 URL**（`2026-12-09` 实测 `HTTP 200 OK`，`Content-Type: application/javascript`，`Content-Length: 221,250 bytes`，`Last-Modified: Mon, 27 Feb 2023 08:31:01 GMT`，`Access-Control-Allow-Origin: *`）：
+  ```html
+  <script src="https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js"></script>
+  ```
+- **放置位置说明**：官方《Kwai Playable Ads 试玩广告》2.1 节正文写的是 *"Place the following code at the bottom of the body and before the developer's own JS."*，但紧随其后的 2.1 代码示例与文末完整 Demo 均将其置于 `<head>` 中。工程上只要保证该 `<script>` 在开发者自身业务 JS **之前**同步加载执行（放 `<head>` 或 `<body>` 底部业务脚本前均可，推荐放 `<head>`），即可确保 `window.ks_playable_*` 全局方法在业务代码初始化前就绪。
 
-```html
-<script src="https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js"></script>
-```
+### 4.2 官方必接三大全局回调与实测 SDK 行为
 
-### 4.2 三个必接全局方法与调用时机
+审阅官方《Kwai Playable Ads 试玩广告》文档及实测拉取的 `kwai-playable-sdk.js` 源码（内部版本标记 `log_flag_2023_02_27`，`source: "kwai-i18n-ad-playable-sdk"`），确认三个必接全局方法及其底层桥接行为如下：
 
-与 TikTok 仅需调用跳店函数不同，Kwai 海外 SDK 要求创意显式主动上报**页面曝光就绪**与**首次交互开玩**两个生命周期节点，并通过专属方法触发跳店：
+| 生命周期 / 动作 | 全局方法签名 | 官方文档触发时机 | 实测 SDK 底层行为（Mobile / PC 预览 / Preload） |
+| --- | --- | --- | --- |
+| **1. 页面曝光（`ready`）** | `window.ks_playable_exposurePage()` | 试玩内容页面呈现曝光时调用 1 次（官方文档注明宿主会自动加载试玩落地页，请勿自行套外层落地页） | 返回 **Promise**。移动端非预加载调用 Yoda 桥 `callPlayableBridge.kwai_ad_exposurePage`；PC 预览页向父窗口 `postMessage({ params: { type: "AD_PLAYABLE_EXPOSUREPAGE" }, source: "kwai-i18n-ad-playable-sdk" }, "*")`；URL 含 `type=preload` 或 `kwai_type=preload` 时走预加载空回调。 |
+| **2. 开始试玩（`started`）** | `window.ks_playable_startPlay()` | 用户首次点击试玩内容第一帧开始互动时调用 1 次 | 返回 **Promise**。移动端调用 `callPlayableBridge.kwai_ad_startPlay`；PC 预览页 `postMessage` 上报 `AD_PLAYABLE_STARTPLAY`；预加载模式走空回调。 |
+| **3. 商店跳转（`openStore` / CTA）** | `window.ks_playable_openAppStore()` | 用户点击试玩内任意下载/安装 CTA 按钮时调用（**无参数**，目标 Google Play / App Store 链接由广告后台配置） | 返回 **Promise**。移动端调用 `callPlayableBridge.kwai_ad_openAppStore`；PC 预览页 `postMessage` 上报 `AD_PLAYABLE_OPENAPPSTORE`；预加载模式走空回调。 |
 
-| 生命周期 / 动作 | 全局方法签名 | 触发时机与去重合同 |
-| --- | --- | --- |
-| **1. 首屏曝光就绪（`ready`）** | `window.ks_playable_exposurePage()` | 初始核心资源加载完毕、首帧可交互画面成功渲染上屏后**立即调用且仅调用 1 次** |
-| **2. 开始试玩交互（`started`）** | `window.ks_playable_startPlay()` | 玩家产生**首次真实触摸/点击输入**（`pointerdown` / `touchstart`）开始游玩时**立即调用且仅调用 1 次** |
-| **3. 商店跳转（`openStore` / CTA）** | `window.ks_playable_openAppStore()` | 玩家点击试玩内下载/安装按钮（CTA）时调用（无参数，真实商店落地页由 Kwai 广告组后台配置决定） |
+### 4.3 实测 SDK 源码中的关键工程细节（未写入公开文档但已在真实脚本核实）
 
-### 4.3 引擎无关的最小标准接入范例（原生 HTML + JS）
+直接解析 `https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js` 源码还揭示了 4 个重要事实：
+1. **全局属性不可覆写（`writable: false` + `Object.freeze`）**：SDK 会将 `ks_playable_exposurePage`、`ks_playable_startPlay`、`ks_playable_openAppStore`、`ks_playable_getAdvertiseData`、`ks_playable_getAdData`、`ks_playableSDK` 以及兼容别名 `playableSDK` 全部以 `writable: false` 定义在 `window` 上并冻结。创意代码**切勿**声明同名的全局 `var` / 赋值覆盖 `window.playableSDK` 或 `window.ks_playable_*`，否则在严格模式下会直接抛出 `TypeError`。
+2. **三个回调均返回 Promise**：在移动端原生桥调用失败时 Promise 会 `reject`。除同步 `try / catch` 外，建议对返回值执行 `Promise.resolve(...).catch(...)` 兜底，避免产生未处理的 `unhandledrejection`。
+3. **内置预加载与调试参数**：当 URL 查询串含 `type=preload` 或 `kwai_type=preload` 时，SDK 自动进入预加载模式（所有上报方法转为 no-op，不触发真实上报）；查询串含 `debug=true` 时，SDK 会向控制台输出详细桥接调试日志。
+4. **未公开辅助方法与兼容层**：
+   - `window.ks_playable_getAdvertiseData()` / `window.ks_playable_getAdData()` 供 SDK 内部拉取 `creativeId` / `playableId` / `pageId` 上报雷达监控，未在公开文档向广告主开放；
+   - `window.playableSDK` 为兼容国内灵鹿（`linglu`）调用风格的内部包装对象（仅把 `sendEvent(711)` 转发给 `ks_playable_exposurePage()`、`sendEvent(723)` 转发给 `ks_playable_startPlay()`、`openAppStore()` 转发给 `ks_playable_openAppStore()`，其他事件类型为空操作；`lifecycleListener` 仅同步触发 `ready()`）。海外投放应**直接调用官方公开文档要求的 `window.ks_playable_*` 三件套**。
+   - **宿主生命周期事件缺失**：实测完整 SDK 源码确认其**不提供**音量变化、可见性暂停/恢复或视口变更回调事件；暂停与布局适配应依靠浏览器标准 `document.visibilitychange` 与 `window.resize`。
 
-**目录结构**：
+### 4.4 引擎无关的标准接入范例（原生 HTML + JS）
+
+**官方推荐目录结构（直接压缩 `Content` 文件夹生成 `Content.zip`，生成后不改名）**：
 ```text
-kwai-playable.zip
-├── index.html
-├── config.json
-└── thumbnail_kwai.jpg      # 720×720 px, <= 300 KB, JPEG
+Content.zip
+└── Content/
+    ├── config.json
+    ├── index.html
+    └── thumbnail_kwai.jpg      # 1:1, >= 720x720 px, <= 300 KB, JPEG/PNG
 ```
 
 **`config.json`**：
 ```json
 {
   "name": "Playable",
-  "thumbnailName": "thumbnail_kwai.jpg",
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "thumbnailName": "thumbnail_kwai.jpg"
 }
 ```
 
@@ -215,7 +275,7 @@ kwai-playable.zip
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
   <title>Playable</title>
-  <!-- 1. 静态引入海外 Kwai 官方 Playable SDK -->
+  <!-- 1. 在业务 JS 之前静态加载海外 Kwai 官方 Playable SDK -->
   <script src="https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js"></script>
   <style>
     html, body {
@@ -252,58 +312,63 @@ kwai-playable.zip
 </head>
 <body>
   <div id="game-root">
-    <button id="cta-button" type="button">Install Now</button>
+    <!-- 官方 2.2 节要求试玩全流程保持可见且可点击的下载按钮 -->
+    <button id="cta-button" type="button">Download</button>
   </div>
 
   <script>
     (function () {
       var hasReportedExposure = false;
       var hasReportedStartPlay = false;
-      var isPaused = document.hidden;
 
-      // 2. 首帧渲染完成后上报一次页面曝光就绪
+      function invokeKwaiCallback(fnName) {
+        try {
+          var fn = window[fnName];
+          if (typeof fn === 'function') {
+            Promise.resolve(fn()).catch(function () {});
+          }
+        } catch (err) {
+          console.log(err);
+        }
+      }
+
+      // 2. 首帧展示后上报一次页面曝光
       function reportExposureOnce() {
         if (hasReportedExposure) return;
         hasReportedExposure = true;
-        if (typeof window.ks_playable_exposurePage === 'function') {
-          window.ks_playable_exposurePage();
-        }
+        invokeKwaiCallback('ks_playable_exposurePage');
       }
 
-      // 3. 首次真实用户触摸时上报一次开始游玩，并在此解锁音频
+      // 3. 用户首次点击试玩内容时上报一次开始试玩，并在此解锁音频
       function onFirstUserInteraction() {
         if (hasReportedStartPlay) return;
         hasReportedStartPlay = true;
-        if (typeof window.ks_playable_startPlay === 'function') {
-          window.ks_playable_startPlay();
-        }
-        // 在此处安全解锁 WebAudio 并播放交互音效
+        invokeKwaiCallback('ks_playable_startPlay');
+        // 在用户手势内安全解锁 WebAudio
       }
 
-      // 4. 点击 CTA 调用 Kwai 官方无参商店跳转方法
+      // 4. 点击下载 CTA 调用官方无参商店跳转方法
       function handleCtaClick() {
-        onFirstUserInteraction(); // 若首下直接点 CTA，确保先完成 startPlay 上报
-        if (typeof window.ks_playable_openAppStore === 'function') {
-          window.ks_playable_openAppStore();
-        }
+        onFirstUserInteraction(); // 若首下直接点击下载，先补报 startPlay 确保预览三项全部通过
+        invokeKwaiCallback('ks_playable_openAppStore');
       }
 
-      // 5. 监听宿主可见性与横竖屏旋转
+      // 5. 监听标准可见性与横竖屏自由旋转
       document.addEventListener('visibilitychange', function () {
-        isPaused = document.hidden;
-        // 不可见时暂停全部音频与计时器
+        if (document.hidden) {
+          // 不可见时暂停音频与游戏循环
+        }
       });
 
       window.addEventListener('resize', function () {
         var width = window.innerWidth;
         var height = window.innerHeight;
-        // 适配竖屏 (9:16) 与横屏 (16:9) 自由旋转布局
+        // 适配横屏与竖屏自由旋转布局
       });
 
       window.addEventListener('pointerdown', onFirstUserInteraction, { once: true });
       document.getElementById('cta-button').addEventListener('click', handleCtaClick);
 
-      // 等待首帧挂载后触发曝光上报
       requestAnimationFrame(function () {
         reportExposureOnce();
       });
@@ -313,59 +378,85 @@ kwai-playable.zip
 </html>
 ```
 
-### 4.4 Adseed 运行时门禁实践
-
-- 在 Adseed 的 `KwaiIntegration` 实现中，启动时会严格校验 `window.ks_playable_exposurePage`、`window.ks_playable_startPlay`、`window.ks_playable_openAppStore` 三个函数全部就绪；若因断网、代理拦截或 CSP 导致远程 `kwai-playable-sdk.js` 未能加载，直接抛出结构化错误 `adapter_capability_missing`，拒绝以残缺漏斗状态静默运行。
-- 引擎 `HostInteractionCoordinator` 自动将一次性 `ready` 映射至 `ks_playable_exposurePage()`，将一次性 `started`（首次被接受的用户输入）映射至 `ks_playable_startPlay()`，将 `openStore` 映射至 `ks_playable_openAppStore()` 并用 `try / catch` 隔离宿主桥异常。
-
 ---
 
 ## 5. 创意内容与交互投放准则
 
-- **短视频信息流浮层避让**：在 Kwai / SnackVideo 主站信息流中，屏幕右侧存在点赞/评论/分享图标栈，底部存在广告主头像、推广语和原生行动号召横条，核心玩法交互点与自定义 CTA 应布局在中上部安全区，避免贴近底边与右下角。
-- **新兴市场中低端 Android 性能优化**：拉美（巴西）与东南亚（印尼）流量中 2~4 GB RAM 的中低端 Android WebView 占比极高，应控制并发解码的大尺寸未压缩贴图数量与高开销粒子滤镜，确保首屏快速触发 `ks_playable_exposurePage()`，降低首帧流失率。
-- **合规红线**：
-  - **首交互前严格静音**：未触发首次触摸前严禁自动出声；
-  - **禁止自绘关闭按钮 & 禁止自动强跳**：关闭与退出由 Kwai 容器接管，禁止无点击自动触发 `ks_playable_openAppStore()`。
+### 已获一手官方文档明确的准则
+- **全流程常驻下载按钮（CTA）**：官方《Kwai Playable Ads 试玩广告》2.2 节明确要求，试玩整个过程都需要提供一个跳转 Google Play / App Store 的「Download」按钮，确保玩家在试玩任意阶段都可直接点击下载，且所有跳店动作必须经由 `window.ks_playable_openAppStore()` 执行。
+- **禁止自建外层落地页**：官方 2.3 节明确提示平台会自动加载试玩落地页，广告主请勿自行额外添加落地页外壳，并在试玩主画面展示时调用 `window.ks_playable_exposurePage()`。
+- **禁止 JS 重定向与外链**：两份官方文档均严禁包含 JavaScript 重定向或指向外部内容的链接。
+- **多机型与横竖屏自由旋转**：必须适配多款终端屏幕，同时支持横屏与竖屏自由旋转。
+
+### 通用移动端工程建议（官方试玩公开文档未单独明文规定，具体审核细则待向 AM 确认）
+- **首交互前静音**：Kwai 公开试玩文档未单列音频策略条款，但移动浏览器 / WebView 自动播放策略要求在用户首次手势后再解锁 WebAudio 并播放声音；切换后台时通过 `visibilitychange` 静音暂停。
+- **关闭按钮与安全区避让**：Kwai 试玩 SDK 不提供自定义关闭按钮 API，关闭与退出由宿主容器管理（参考官方 2024 版物料规范对互动大图卡的说明：宿主右上角保留关闭按钮区域，广告主无需自绘关闭按钮）；**试玩全屏容器精确安全区像素坐标未在公开试玩文档中给出**，建议将关键交互与 CTA 留足四角边距并向 AM 确认现行模板安全区。
+- **新兴市场中低端机性能**：Kwai / SnackVideo 主力市场（拉美、东南亚等）中低端 Android 机型占比较高，控制贴图解码内存与首屏体积可加快加载并降低首帧流失（SDK 内部雷达亦以 `15s` 作为 `sdkLoadTime` / `fmp` 超时告警阈值）。
 
 ---
 
 ## 6. 数据上报与事件埋点
 
-- **标准试玩漏斗埋点（必接宿主生命周期）**：
-  - `ks_playable_exposurePage()`（试玩加载完成有效曝光）→ `ks_playable_startPlay()`（有效互动开玩）→ `ks_playable_openAppStore()`（点击转化跳店）构成 Kwai 试玩广告核心三段式报表指标，务必保证前两者单次不漏报、不重报。
-- **内部方法切勿滥用**：
-  - 审阅 `kwai-playable-sdk.js` 源码可见其内部还包含桥接 `kwai_ad_reportTime` 的 `reportTime` 辅助逻辑，这属于 SDK 内部时长遥测，**并非面向广告主开放的自定义关卡埋点接口**，业务代码不得私自调用或伪造参数。
+- **官方标准三段式漏斗埋点**：
+  1. `window.ks_playable_exposurePage()`：试玩主页面曝光；
+  2. `window.ks_playable_startPlay()`：用户首次点击互动开始试玩；
+  3. `window.ks_playable_openAppStore()`：用户点击 CTA 跳转应用商店。
+- **SDK 内部遥测切勿私自调用**：
+  - 实测 `kwai-playable-sdk.js` 源码可见其在移动端非预加载场景会自动通过 `Weblog` / 雷达向 `https://web-trace.ksapisrv.com/ktrace/collect`（`env: "oversea"`）上报 `entry_page`、`sdkLoadTime`、`pageLoadedTime`、`fmpTime` 及各接口调用状态，并在 Android（`appver > 7.0.20`）内部调用 `callPlayableBridge.kwai_ad_reportTime`。`ks_playable_reportTime` 未挂载到 `window`，也不存在面向广告主的自定义关卡/进度上报 API，业务代码只需如实调用上述三个公开方法。
 
 ---
 
 ## 7. 预检规则、测试工具与工程踩坑
 
-### 7.1 经典工程踩坑总结
+### 7.1 官方上传验收流程（Kwai Ads Manager）
 
-1. **缩略图格式与 `config.json` 后缀错配坑（最高频故障）**：
-   - 早期导出脚本曾写死生成 `"thumbnailName": "thumbnail_kwai.jpg"`，一旦设计师上传了 `.png` 封面（甚至将字节直接命名为 `.jpg` 但内部实为 PNG 魔数），Kwai 后台解析封面就会失败拒收。正确工程做法是：**不重编码篡改原图，先校验真实文件头魔数（JPEG / PNG），再按真实 MIME 动态落盘为 `thumbnail_kwai.jpg` 或 `thumbnail_kwai.png` 并同步写入 `config.json`**。
-2. **总包 5 MB 漏算缩略图体积**：
-   - 游戏 `index.html` 压缩后 `4.85 MB` 看似未超 5 MB，但加上一张 `280 KB` 的 `thumbnail_kwai.png` 后，最终 `.zip` 变成 `5.12 MB` 直接超限。体积预估器必须把缩略图原始字节一并纳入总包上限计算。
-3. **本地离线测试报 SDK 缺失**：
-   - 因为 `kwai-playable-sdk.js` 通过 `https://s1.kwai.net/...` 远程加载，本地无外网或防火墙拦截 `kwai.net` 时全局 `ks_playable_*` 不存在，预检沙盒应放行该白名单域名。
+根据官方《Kwai Playable Ads 试玩广告》图文指引，在 [Kwai Ads Manager](https://ads.kwai.com/) 的 `Assets -> Playable Ads` 提交流程如下：
+1. 点击 `Upload` 选择合规 `.zip` 压缩包（默认以文件名作为 Creative Name）；
+2. 进入 `Preview and Test Playable Ads` 交互预览弹窗，使用顶部的 **Rotate Screen** 与 **Refresh** 检查横竖屏自由旋转与重加载表现；
+3. 在预览画布内真实点击试玩与下载按钮，确认弹窗下方 3 个回调状态指示项全部变绿：
+   - `CTA download button callback method success`
+   - `Playable impression callback method success`
+   - `StartPlay callback method success`
+4. **若任一接口未触发，保存/上传按钮将无法完成保存**（`若接口没有调用，则无法保存 / If the interface is not called, it cannot be saved`）。
 
-### 7.2 提审前自检 Checklist（Pre-flight Checklist）
+### 7.2 经典工程踩坑总结
 
-- [ ] 最终 `.zip` 压缩后总体积（含缩略图）**≤ 5,242,880 bytes（5 MB）**；
-- [ ] 解压 `.zip` 第一层根目录同时存在 `index.html`、`config.json` 与 `thumbnail_kwai.jpg`（或 `.png`），无外层包裹目录；
-- [ ] 缩略图真实像素宽高相等（**1:1**）、**≥ 720 × 720 px**、单文件 **≤ 307,200 bytes（300 KB）**，真实二进制格式与文件后缀及 `config.json` 的 `thumbnailName` 完全一致；
-- [ ] 包内所有文件名仅包含英文字母、数字、下划线与点号；
-- [ ] `index.html` 静态引入 `https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js`；
-- [ ] 正确接入并按序触发 `ks_playable_exposurePage()`（首帧一次）、`ks_playable_startPlay()`（首触一次）与 `ks_playable_openAppStore()`（CTA 点击）；
-- [ ] 首交互前静音、支持横竖屏自由旋转、无 `mraid.js`、无外部运行时网络请求、无自绘关闭按钮。
+1. **压缩后重命名 `.zip` 或外层目录名不匹配**：
+   - 官方中文文档特别警告：直接压缩单一文件夹（如 `Content/`）生成 `Content.zip` 后**不允许再修改 `.zip` 文件名**，否则上传/使用异常。如果打包流水线需要重命名最终产物，应先将待压缩目录改为目标名称（且仅含合规字符），再压缩该目录，而不是先压 `dist.zip` 再重命名为 `game_v1.zip`。
+2. **缩略图格式与 `config.json` 后缀错配**：
+   - 若将 PNG 封面写死为 `"thumbnailName": "thumbnail_kwai.jpg"`，或把 WebP 改后缀为 `.jpg`，平台解码封面会直接报错。正确做法是先校验真实图片魔数（JPEG / PNG）与像素尺寸（1:1、≥ 720×720、≤ 300 KB），按真实格式落盘 `thumbnail_<name>.jpg` 或 `.png` 并同步写入 `config.json`。
+3. **总包 5 MB 漏算缩略图体积**：
+   - 封面图最高占 `300 KB` 且无法进一步被 ZIP 压缩，须将其原始字节纳入 `< 5 MB` 压缩包总预算。
+4. **未处理 Promise 拒绝或覆写 `window.playableSDK`**：
+   - `ks_playable_*` 三个方法在真实 SDK 中返回 Promise，且 `window.ks_playable_*`、`window.ks_playableSDK`、`window.playableSDK` 均被定义为 `writable: false`；创意代码应处理返回 Promise 的 rejection 且禁止覆盖这些全局属性。
+5. **本地离线环境或防火墙拦截导致 SDK 缺失**：
+   - 由于 `kwai-playable-sdk.js` 从 `https://s1.kwai.net/...` 远程加载，本地预览沙盒与测试网络需放行 `s1.kwai.net`；如需观察 SDK 详细桥接日志，可在本地预览 URL 附加 `?debug=true`。
+
+### 7.3 提审前自检 Checklist（Pre-flight Checklist）
+
+- [ ] 最终 `.zip` 压缩后总体积（含缩略图）**< 5,242,880 bytes（< 5 MB）**；
+- [ ] 按官方结构将 `index.html`、`config.json`、`thumbnail_*` 及静态资源置于单一目录后直接压缩，且生成后未重命名 `.zip`（若用扁平结构已先在 Ads Manager 实测验证）；
+- [ ] 封面缩略图与 `index.html` 同级，真实格式为 PNG/JPG/JPEG，严格 **1:1**、**≥ 720 × 720 px**、**≤ 300 KB（307,200 bytes）**，命名以 `thumbnail_` 开头且仅含字母/数字/下划线，与 `config.json` 的 `thumbnailName` 完全一致，且 `config.json` 包含 `name` 与 `version`；
+- [ ] 包内所有文件名仅含 ASCII 字母、数字、下划线与点号（无空格、中文及特殊字符）；
+- [ ] 在业务 JS 之前加载 `https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js`；
+- [ ] 正确调用 `ks_playable_exposurePage()`、`ks_playable_startPlay()` 与 `ks_playable_openAppStore()`，全流程存在可点击下载按钮，且在 Ads Manager 预览窗三项回调检测全部变绿；
+- [ ] 支持横竖屏自由旋转与多机型适配，无 `mraid.js`，无 JS 重定向，无外部内容链接。
 
 ---
 
 ## 8. 待确认边界与官方参考资料
 
-- **待与 AM / 投放后台进一步确认的边界**：
-  - Kwai for Business 详细技术规范多由区域 AM 通过在线协作文档（清雀/飞书文档）定向分发（故本渠道证据等级标为 `B`）；大推前建议与对接 AM 确认当前账户版位是否仍统一使用 `nlav11187` 路径版本的 `kwai-playable-sdk.js`，以及部分子版位是否在 `config.json` 中额外读取方向提示字段。
-- **官方参考资料**：
-  - [Kwai for Business Official Portal](https://www.kwaiforbusiness.com/)
-  - [Kwai Overseas Playable SDK (`nlav11187`)](https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js)
+### 待向 Kwai AM / 现行 Ads Manager 后台进一步确认的边界
+
+- **文档时效说明**：Kwai Creative Portal 现行官方 Advertising Library 仍直接链接 2022-07-25 版英文《Ads Material Specification》及其内链的 2021-11-04 版《Kwai Playable Ads 试玩广告》，线上 SDK（`nlav11187`）实测最后修改于 `2023-02-27`；但 2024-11-09 更新的中文版《快手海外商业手册：广告物料规范》已不再列出试玩广告小节。大推前建议向对接 AM 确认：
+  1. **ZIP 根目录结构兼容性**：当前 Ads Manager 是否仍严格要求「单一外层文件夹压缩且禁止重命名 `.zip`」，还是已同时兼容无外层目录的扁平 `.zip`；
+  2. **SDK 版本路径**：现行投放是否仍统一使用 `https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js`，或是否有新版 CDN 路径；
+  3. **非信息流版位支持**：激励广告（Rewarded Ads，公开手册曾标注暂不支持试玩）及联盟插屏版位当前是否已开放试玩投放；
+  4. **创意细则与安全区**：试玩全屏容器的精确四角安全区像素、音量/自动静音审查口径、引导手势（Tutorial Hand）及自动跳转倒计时等未写入公开文档的审核细则。
+
+### 官方参考资料（均已于 2026-12-09 直接抓取核验）
+
+- [Kwai for Business — Kwai Playable Ads 试玩广告（官方对接文档）](https://docs.qingque.cn/d/home/eZQDuUN8tyPc5aOUpyugvAZJE?identityId=1oE4GTTVnRk)
+- [Kwai for Business Manual: Ads Material Specification (Playable Ads Section)](https://docs.qingque.cn/d/home/eZQBtk9V_ed5z4D6mPy513NId?identityId=1oEElSWqQi3)
+- [Kwai Overseas Playable SDK (`nlav11187`, Live Script)](https://s1.kwai.net/kos/s101/nlav11187/playable/kwai-playable-sdk.js)
+- [Kwai for Business — Product Manual of Rewarded Ads Delivery](https://docs.qingque.cn/d/home/eZQDoU-Kbu_UtmLdlrB0s2uJe?identityId=1oEFnqoS88a)

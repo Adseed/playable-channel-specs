@@ -1,7 +1,7 @@
 ---
 channelId: adcolony
 displayName: AdColony
-vendor: "Digital Turbine (DT Exchange / AdColony)"
+vendor: "Digital Turbine (DT Exchange / legacy AdColony; brand & SDK assets acquired by Affle in 2026)"
 status: legacy-compat
 protocolFamily: mraid
 campaignContext:
@@ -9,14 +9,17 @@ campaignContext:
   companionAssets:
     leadInVideoRequired: depends-on-placement
     thumbnailSidecarRequired: false
-    notes: "AdColony 已并入 Digital Turbine（DT Exchange）并通过合作 DSP 进行 OpenRTB 程序化竞价。投放独立全屏试玩（Full-Screen Interstitial Playable）时仅需单文件 HTML（或 DSP MRAID Tag）；若作为激励视频 / Aurora 视频广告后的互动结束卡（Interactive End Card）投放，需在 DSP 后台配套上传 15~30 秒高清 MP4 视频及保底静态 Companion End Card 图片。"
+    notes: "原 AdColony Exchange 已于 2024-01-11 正式并入 Digital Turbine 的 DT Exchange（旧 AdColony 账户仅保留财务对账至 2024-03-31）；2026-06-15 Affle 宣布从 DT 收购 AdColony 旧 SDK/商标/域名资产，目前 adcolony.com 未公开独立 Playable 技术规范。因此本规范以承接原 AdColony 程序化流量的 DT Exchange 一手官方文档为准。投放 Interstitial Playable 与 Rewarded Playable 时无需前置视频，且交互结束卡须内建于创意自身、不依赖 SDK 控制；作为 VAST 激励/插屏视频后的 Playable End Card（CompanionAd，video.ext.mraidendcard=1）投放时需配合前置 VAST 视频（官方推荐视频 ≤ 3 MB、≤ 30s、码率 ≤ 5000 kbps / 建议 ≤ 2000 kbps）；若未提供或加载失败，DT SDK 会自动展示尾帧模糊默认结束卡，不强制要求额外静态兜底图。"
   testingTools:
-    - name: "Digital Turbine (DT Exchange) SDK Test Environment"
-      url: "https://developer.digitalturbine.com/"
-      usage: "通过集成了 DT Exchange / FairBid SDK 的测试客户端或合作 DSP 的扫码预览功能，在 iOS / Android 真机上实测 MRAID 2.0 桥接注入、2 秒~5 秒原生关闭按钮叠放位置与 mraid.open 跳转。"
-    - name: "IAB MRAID WebTester (Open-Source Archive)"
-      url: "https://github.com/InteractiveAdvertisingBureau/mraid-web-tester"
-      usage: "本地模拟传统 MRAID 2.0 容器拦截 <script src=\"mraid.js\"></script> 的握手时序（loading -> ready）与 viewableChange 事件。"
+    - name: "DT Exchange DSP Test App & Creative Tester Documentation"
+      url: "https://docs.digitalturbine.com/dt-ads-demand/dsp-test-app"
+      usage: "Digital Turbine 官方 DSP 测试工具文档。需使用 DSP 凭据登录 DT Demand Web Tool（https://forest.digitalturbine.com/demand），在 Creative Tester 粘贴 HTML/MRAID 或 VAST adm 代码及 OpenRTB 参数生成二维码，再通过 iOS / Android 版 Demand Test App 真机扫码验证渲染、MRAID 动作、关闭按钮延迟、点击/曝光追踪与 WebView 边距；正式接入 OpenRTB 后可用 Ad Lifecycle 进行端到端实盘验证。"
+    - name: "DT Demand Web Tool Portal (DSP Login Required)"
+      url: "https://forest.digitalturbine.com/demand"
+      usage: "DT Exchange 官方需求方自测 Web 入口（HTTP 200，需 DSP 账号登录），提供 iOS / Android Demand Test App 下载链接与 Creative Tester 上传界面。"
+    - name: "IAB Tech Lab — MRAID Ad Tester for Android (Official Repo)"
+      url: "https://github.com/InteractiveAdvertisingBureau/mraidadtester-android-mobileapp"
+      usage: "IAB Tech Lab 官方开源 Android MRAID 测试容器，可在未获取 DT DSP 登录凭据前用于本地验证标准 MRAID 2.0 的 <script src=\"mraid.js\"></script> 注入与基础事件回调。"
 delivery:
   artifactFormat: standalone-html
   zipLayout: null
@@ -28,13 +31,13 @@ delivery:
   requiredInputs: []
   accessModes: []
 packageLimits:
-  officialMaxBytes: 5242880
+  officialMaxBytes: null
   recommendedTargetBytes: 2097152
-  sizeAccountingBasis: single-html-bytes
-  maxFileCount: 1
+  sizeAccountingBasis: unverified
+  maxFileCount: null
   maxInlineScriptBytes: null
   allowedZipExtensions: null
-  externalNetworkAllowed: false
+  externalNetworkAllowed: true
   allowedExternalUrls: []
 runtimeContract:
   adseedAdapterId: mraid
@@ -51,88 +54,136 @@ runtimeContract:
     progress: null
     endCardShown: null
   hostEvents:
-    visibility: "mraid viewableChange / exposureChange / stateChange"
-    audioVolume: "mraid audioVolumeChange"
-    viewport: "window resize + host container bounds"
+    visibility: "mraid viewableChange / stateChange (MRAID 2.0)"
+    audioVolume: null
+    viewport: "window resize + mraid sizeChange"
 creativeGuidelines:
   orientations: ["portrait", "landscape"]
   audioDefaultMutedUntilInteraction: true
   autoRedirectPolicy: prohibited
-  customCloseButtonAllowed: false
-  tutorialHandPolicy: allowed
+  customCloseButtonAllowed: true
+  tutorialHandPolicy: unknown
 validatorRules:
   requiredCodePatterns:
-    - "<script src=\"mraid.js\"></script>"
-    - "mraid"
-    - "mraid.open"
+    - "<script[^>]+src=[\"']mraid\\.js[\"']"
+    - "\\bmraid\\b"
+    - "\\bmraid\\.open\\s*\\("
   forbiddenCodePatterns:
-    - "mraid.useCustomClose(true)"
-    - "window.location.href"
-    - "top.location"
-    - "http://"
-  notes: "AdColony / DT Exchange 渠道包必须在 <head> 中显式包含相对路径 <script src=\"mraid.js\"></script> 标签供容器拦截挂载，但严禁把任何 mock mraid.js 代码内联进 HTML；包体超过 2 MB（2,097,152 bytes）时预检器应发出性能与填充率 Warning，超过 5 MB（5,242,880 bytes）时发出阻断 Error。"
+    - "\\btop\\.location\\b"
+  notes: "上述 requiredCodePatterns 适用于 MRAID 2.0 Playable 交付档位（DT Exchange 官方亦允许非 MRAID 的纯 HTML 试玩，但 MRAID 2.0 模式须遵循 DT 引用的 IAB MRAID 2.0 规范）。DT Exchange 官方仅公布 2 MB（2,097,152 bytes）为 Playables 与 Playable End Cards 的推荐体积，未公开硬性上限字节数：预检器超过 2 MB 应报 Warning，不应对 5 MB 设无一手依据的 DT 硬阻断 Error（实际硬上限以买方 DSP 后台或 AM 合同为准）。严禁将 mraid.useCustomClose(true) 判为 Error——DT Exchange 官方明确在 Playables、Rewarded Playables 与全部 MRAID 2.0 流量上支持 useCustomClose()，并配有 15s / 30s Fail-Safe 兜底关闭。"
 reviewRedLines:
-  - "遗漏 <head> 中的 <script src=\"mraid.js\"></script> 宿主脚本声明导致容器不注入桥接对象，或反过来在 HTML 内自行内联假的 mraid.js 覆盖真实宿主"
-  - "单文件体积过大：虽然行业硬上限为 5 MB，但 Digital Turbine 官方强烈建议 Playable 控制在 2 MB（2,097,152 bytes）以内，超大包在严苛 DSP 席位会被过滤或引发移动蜂窝网高白屏率"
-  - "调用 mraid.useCustomClose(true) 试图隐藏系统关闭按钮，或在画面角落绘制假关闭按钮与 DT SDK 原生 Fail-Safe 关闭控件冲突"
-  - "包含未内联的外部 HTTP/HTTPS 资源请求、首次用户交互前自动出声，或未经用户点击自动触发 mraid.open 跳店"
+  - "未经用户主动触发的自动跳转或自动下载：DT Exchange《Prohibited Creative Attributes and Content》明确禁止 Redirects without user initiation 与 Auto-downloads / drive-by downloads without user initiation；MRAID 创意仅应在用户点击 CTA 后调用 mraid.open(storeUrl)"
+  - "违反 MRAID 2.0 协议或错误依赖 MRAID 3.0：MRAID 2.0 试玩遗漏 <script src=\"mraid.js\"></script>、在 mraid.getState() === 'loading' 阶段提前调用 API、或在 HTML 内覆盖伪造 window.mraid；此外 DT Exchange 官方文档明确说明 Rewarded Playables 当前不支持 MRAID 3.0，不可将 audioVolumeChange / exposureChange 作为唯一控制依赖"
+  - "关闭机制误用：若调用 mraid.useCustomClose(true) 却未在规定时间内呈现真实可用并调用 mraid.close() 的关闭按钮，会触发 DT SDK 的 15 秒（插屏 Playable / MRAID End Card）或 30 秒（Rewarded Playable）Fail-Safe 兜底关闭；另须注意 DT 官方明确警告在 Rewarded Video（视频本体）上不得使用 useCustomClose() 或自绘倒计时"
+  - "违禁创意属性与严重超重：包含 DT 禁止的创意属性（自动展开 battr=3、弹窗 battr=8、极端闪烁动画 battr=10、恶意软件/欺骗性内容等），或 Playable / Playable End Card 体积大幅超过官方推荐的 2 MB 阈值影响移动端首帧加载"
 evidence:
-  grade: A
-  lastVerified: "2026-11-30"
+  grade: B
+  lastVerified: "2026-12-09"
   officialDocs:
-    - title: "Digital Turbine Developer Portal — DT Exchange Documentation"
-      url: "https://developer.digitalturbine.com/"
-    - title: "IAB Tech Lab — MRAID 2.0 Standard"
-      url: "https://iabtechlab.com/standards/mraid/"
+    - title: "Digital Turbine Docs — DT Exchange Playables"
+      url: "https://docs.digitalturbine.com/dt-ads-demand/ad-creative-types/playables"
+    - title: "Digital Turbine Docs — DT Exchange Rewarded Playables"
+      url: "https://docs.digitalturbine.com/dt-ads-demand/ad-creative-types/rewarded-playables"
+    - title: "Digital Turbine Docs — DT Exchange MRAID 2.0"
+      url: "https://docs.digitalturbine.com/dt-ads-demand/ad-formats/mraid-2.0"
+    - title: "Digital Turbine Docs — DT Exchange VAST and End Cards"
+      url: "https://docs.digitalturbine.com/dt-ads-demand/ad-formats/vast-and-end-cards"
+    - title: "Digital Turbine Docs — Handling Click Events in iOS"
+      url: "https://docs.digitalturbine.com/dt-ads-demand/click-options/handling-click-events-in-ios"
+    - title: "Digital Turbine Docs — Prohibited Creative Attributes and Content"
+      url: "https://docs.digitalturbine.com/dt-ads-demand/best-practices/prohibited-creative-attributes-and-content"
+    - title: "Digital Turbine Docs — DT Exchange DSP Test App"
+      url: "https://docs.digitalturbine.com/dt-ads-demand/dsp-test-app"
+    - title: "Digital Turbine Docs — DT Exchange OpenRTB 2.5 Specs"
+      url: "https://docs.digitalturbine.com/dt-ads-demand/dt-exchange-openrtb-2.5-specs"
+    - title: "Digital Turbine Docs — Ad Types and Specification"
+      url: "https://docs.digitalturbine.com/dt-exchange/additional-resources/ad-types-and-specification"
+    - title: "Digital Turbine Blog — DT Exchange x AdColony Merge is Now Complete (2024-01-11)"
+      url: "https://www.digitalturbine.com/blog/dt-exchange-x-adcolony-merge-is-now-complete"
+    - title: "IAB Tech Lab — MRAID 2.0 Final Specification (PDF, linked by DT Exchange)"
+      url: "https://www.iab.com/wp-content/uploads/2015/08/IAB_MRAID_v2_FINAL.pdf"
 ---
 
-# AdColony（Digital Turbine / DT Exchange）渠道投放规范与工程实践（`adcolony`）
+# AdColony（历史兼容 / Digital Turbine DT Exchange）渠道投放规范与工程实践（`adcolony`）
 
 ## 1. 渠道定位与投放版位
 
-### 1.1 平台并购演进现状（AdColony → Digital Turbine DT Exchange）
-AdColony 曾是移动游戏领域最早普及高清激励视频（Instant-Play™）与富媒体互动广告（Aurora™ HD Interactive）的头部网络之一。被 **Digital Turbine** 收购后，AdColony 与 Fyber Marketplace 已全面整合为统一的程序化移动广告交易市场 **DT Exchange**。
+### 1.1 平台并购、退市与品牌归属演进现状
+- **2021 年被 Digital Turbine 收购，2024 年并入 DT Exchange 退市**：Digital Turbine 于 2024 年 1 月 11 日正式发布公告，宣布 **AdColony Exchange 并入 DT Exchange** 的整合全部完成，旧 AdColony 发行商与需求方账户仅保留至 **2024 年 3 月 31 日** 用于财务对账；原有 `AdColony/AdColony-iOS-SDK` GitHub 仓库已标为 **Deprecated** 并引导转向 Digital Turbine，Google Ad Manager / AdMob 等主流聚合平台也已弃用 AdColony 聚合适配器。
+- **2026 年 Affle 收购 AdColony 商标与旧 SDK 资产**：2026 年 6 月 15 日，Affle 发布公告宣布与 Digital Turbine 达成协议，收购 AdColony 的旧 iOS/Android SDK、技术平台、`adcolony.com` 域名与商标资产。截至本次核验（2026-12-09），`https://adcolony.com/` 仅上线了“AdColony, powered by Affle”市场介绍页（面向发行商对接 Jampp / RevX / YouAppi 等 Affle DSP），原 `docs.adcolony.com` / `developer.adcolony.com` / `support.adcolony.com` 均不可访问，**Affle 尚未公开任何新版 AdColony Playable / MRAID 开发者文档**。
+- **本渠道规范的定位（`status: legacy-compat`）**：由于历史上大量买量工作流、第三方代理商与下游 DSP 仍以 `adcolony` 标识对接原 AdColony 整合后的 **Digital Turbine DT Exchange** MRAID 2.0 程序化流量池，本文件以 **DT Exchange 官方一手 Demand 技术文档**作为唯一可验证的技术真相，同时诚实标明所有仅存在于下游 DSP 后台或待 Affle 后续公布的边界项（证据等级 **`B`**）。
 
-尽管独立的老版 AdColony 广告主直投后台已完成历史使命并转向通过合作 DSP（如 Liftoff、Kayzen、Smadex、Moloco、Appier 等）以 **OpenRTB 2.5（`imp.banner.api: [5]`，即 MRAID 2.0）** 竞价采买，但大量买量团队、第三方制作代理商及渠道包预检系统仍普遍沿用 `adcolony` 作为面向 **DT Exchange MRAID 2.0 流量池**的交付标识（因此我们将 `status` 标记为 `legacy-compat` 并持续维护生产级兼容）。
+### 1.2 DT Exchange 官方支持的试玩版位与 OpenRTB 信号
+DT Exchange 属于 **OpenRTB 2.5** 程序化交易平台（数据中心位于 AWS US-East 弗吉尼亚，竞价响应超时 `350ms`），广告主通常通过对接 DT Exchange 的 DSP 采买以下三类试玩版位：
 
-### 1.2 核心投放版位与后台配套素材
-- **全屏插屏试玩（`interstitial-playable` / `standalone-playable`）**：在应用关卡切换等全屏插屏流量位直接拉起 MRAID 2.0 试玩 HTML，无需前置视频，靠首屏直觉交互吸引点击。
-- **激励视频互动结束卡（`rewarded-video-iec`）**：在 15~30 秒激励视频播放结束后展示 MRAID 2.0 试玩结束卡。通过 DSP 投放该版位时，后台**必须配套上传主视频素材（9:16 竖版 / 16:9 横版 H.264 MP4）以及一张静态 Companion Banner 兜底图**（用于在低速网络或不支持 MRAID 的旧版客户端降级展示）。
+1. **插屏试玩（Playables / `interstitial-playable`）**：
+   - 全屏插屏交互广告，支持横屏或竖屏；采用 **MRAID 2.0** 或纯 **HTML** 协议。
+   - Bid Request 识别：`imp.instl = 1`，`banner.battr` **不含 `13`**（允许交互式/内嵌游戏），`banner.api` 包含 `5`（MRAID 2.0）。
+   - Bid Response 声明：`bid.ext.crtype = "Playable"`，`seatbid.bid.attr` 包含 `13`。
+   - 结束卡要求：Playable 之后可接结束卡，但官方明确规定**结束卡必须做在创意内部自身完成，不依赖 SDK 控制**（*"The end card should be part of the ad itself and not require any SDK control."*）。
+2. **激励试玩（Rewarded Playables / `standalone-playable`）**：
+   - 全屏激励版位，用户主动选择观看/试玩换取应用内奖励；最长展示/发奖时长 **30 秒**，DT SDK **不显示倒计时器**。
+   - 官方文档明确指出：**VAST 与 MRAID 3.0 当前不支持**用于 Rewarded Playables（仅支持 MRAID 2.0 或 HTML）。
+   - Bid Request 识别：在插屏试玩条件基础上增加 `banner.ext.rewarded = 1`；Bid Response 同样要求 `bid.ext.crtype = "Playable"` 且 `seatbid.bid.attr` 包含 `13`（缺少这两项 DT 不会按 Rewarded Playable 投放）。
+   - 激励结算与返场行为：用户关闭广告时 DT SDK 发送完成事件，由发行商发放奖励；若用户中途跳去商店落地页后返回 App，用户会回到该 Rewarded Playable 继续剩余时长。
+3. **视频后试玩结束卡（Playable End Cards / `rewarded-video-iec`）**：
+   - 作为 VAST 2.0 / 3.0 / 4.x 插屏或激励视频的 `CompanionAd` 在视频播完或跳过后展示。
+   - Bid Request 识别：`video.companiontype` 包含 `2`（HTML）或 `3`（iframe），且 `video.ext.mraidendcard = 1` 表示支持 MRAID End Card。
+   - 前置 VAST 视频建议规格：DT 推荐视频体积 **< 3 MB**、时长 **30 秒**（激励视频严禁超过 30 秒）、最高码率 **5000 kbps**（优先 **≤ 2000 kbps**）、格式 MP4 / 3GPP / WebM。
+   - 兜底行为：若未提供 Companion End Card 或加载失败，DT SDK 会自动暂停/模糊视频尾帧并叠加绿色 `"Install Now"` CTA 默认结束卡；此外 DT 还提供 OpenRTB 级的 **Dual End Card** / **DSP Dual End Card** 能力。
 
 ---
 
 ## 2. 交付包规格与大小口径
 
-- **交付形态**：**单个自包含 `.html` 文件**（`standalone-html`）。
-- **大小计算口径（重点关注 2 MB 官方推荐阈值）**：
-  - 按单个 `.html` 文件原始字节数计算（`single-html-bytes`）。
-  - **官方推荐最佳体积：`≤ 2 MB`（`2,097,152 bytes`）**——Digital Turbine 官方创意规范明确指出：*“For optimal performance, the recommended file size for Playables is 2 MB.”* 在程序化实时竞价与蜂窝移动网络场景下，控制在 2 MB 以内既能通过所有下游 DSP 对 DT Exchange 席位的竞价包体过滤，又能显著降低首帧白屏流失率。
-  - **网络硬性天花板：`5 MB`（`5,242,880 bytes`）**——对于带骨骼动画或短视频切片的重度玩法，部分合作 DSP 席位最高放宽至 5 MB，但工程侧应优先将 `adcolony` 渠道的目标压缩档位对齐 **2 MB**（对应编码前原始图片与音频总量控制在 **约 1.35 MB** 以内）。
-- **零外部网络请求**：除 `<head>` 中由宿主容器本地拦截的相对路径 `<script src="mraid.js"></script>` 外，所有脚本、CSS、图片、音效与字体必须 100% Base64 / 文本内联，严禁运行时请求外部 CDN 或远程资源。
+### 2.1 DT Exchange 官方传输形态 vs 创意工程交付形态
+- **DT Exchange 平台层传输形态（一手事实）**：DT Exchange 是面向 DSP 的 OpenRTB 2.5 交易所，并不提供广告主直接上传 ZIP/HTML 文件的自助投放后台；创意内容由 DSP 通过 Bid Response 的 **`adm` 字段**以 HTML / MRAID 2.0 字符串（或 VAST XML 中的 CompanionAd HTML）返回给 DT Exchange。
+- **创意交付物形态（工程约定）**：在广告主/制作方将成品交付给合作 DSP（或由 Adseed 导出供 DSP 导入/包裹进 `adm`）时，通用交付形态为**单个自包含 `.html` 文件**（`standalone-html`）。由于 DT Exchange 官方未发布文件上传 UI 规范，具体是上传单文件 HTML、ZIP 还是直接粘贴 MRAID Tag，以及是否存在文件名 ASCII 字符集限制，均**取决于实际采买所用的合作 DSP（需向对应 DSP / AM 确认）**。
+
+### 2.2 体积阈值与计算口径
+- **官方推荐体积：`≤ 2 MB`（`2,097,152 bytes`）**（一手已验证）：
+  - DT Exchange《Playables》明确规定：*“For optimal performance, the recommended file size for Playables is **2 MB**.”*
+  - DT Exchange《VAST and End Cards》同样规定：*“For Playable End Cards, we recommend a maximum file size of **2MB**.”*
+- **官方硬上限：`officialMaxBytes: null`（未公开）**：
+  - Digital Turbine 公开文档中**没有公布硬性字节天花板**（旧版资料流传的“5 MB 硬上限”并非 DT Exchange 官方条款，而是部分下游 DSP 自身的上传限制）。
+- **大小计算口径：`sizeAccountingBasis: unverified`**：
+  - DT Exchange 官方仅写了“2 MB”，未明确说明该口径是指原始未压缩 `adm` HTML 文本字节数、开启 HTTP `Accept-Encoding: gzip` 后的传输字节数，还是包含外部子资源在内的总下载体积。
+  - 在单文件 `.html` 工程交付时，建议保守以**未压缩单文件 `.html` 字节数 ≤ 2 MB** 为目标档位（扣除引擎代码与 Base64 约 33% 膨胀后，原始图片/音频预算约 1.25~1.35 MB），以同时满足 DT 性能建议与各类下游 DSP 限制。
+
+### 2.3 外部网络请求说明
+- **DT Exchange 平台层未发布“禁止外部 HTTPS 请求”条款**：在 DT Exchange 官方 OpenRTB 样例（`sample-bid-requests`）与 MRAID/HTML 文档中，DSP 返回的 `adm` 可加载外部 HTTPS 托管脚本、资源与监测像素（因此机器字段诚实标注 `externalNetworkAllowed: true`）。
+- **单文件 HTML 工程建议**：向外部 DSP 交付单文件试玩包时，仍强烈建议将全部业务逻辑、CSS、图片与音效内联为自包含单 HTML，避免因未授权 CDN 跨域/弱网超时拉低首帧渲染率；同时避免任何明文 `http://` 资源（防止 iOS ATS 拦截）。
 
 ---
 
 ## 3. 方向、视口与附属文件
 
-- **强制声明宿主 `<script src="mraid.js"></script>`**：
-  - 与自动注入全局对象的 AppLovin / Unity Ads 不同，DT Exchange（及历史 AdColony SDK）属于典型的传统 MRAID 2.0 容器，要求创意在 `<head>` 顶部显式书写相对路径引用：
-    ```html
-    <script src="mraid.js"></script>
-    ```
-  - **严禁打包实体 `mraid.js` 文件**：客户端 WebView 会在加载 HTML 时拦截该标签并注入原生桥接实现；切勿在单 HTML 内写入 mock 的 `window.mraid = ...`。
-- **横竖屏双适配**：同一份单 HTML 需同时适配 **竖屏（Portrait）** 与 **横屏（Landscape）** 全屏视口，监听 `window.resize` 动态重排 UI，无 `config.json` 或外部缩略图附属文件。
+- **MRAID 2.0 宿主脚本声明（`<script src="mraid.js"></script>`）**：
+  - DT Exchange《MRAID 2.0》明确声明：*“DT SDK supports MRAID 2.0 according to the IAB MRAID 2.0 specification.”* 且《Playables》与《Rewarded Playables》直接链接至 IAB 官方 `IAB_MRAID_v2_FINAL.pdf`。
+  - 按 IAB MRAID 2.0 规范，使用 MRAID 2.0 协议的创意应在 `<head>` 中声明相对路径 `<script src="mraid.js"></script>`，由客户端 WebView 容器拦截并注入原生 `window.mraid` 桥接对象；**严禁在 HTML 内联或打包实体/模拟 `mraid.js` 覆盖宿主**。
+  - 补充说明：DT Exchange 亦声明*“Playables do not need to be MRAID”*（支持纯 HTML 试玩），但在本仓库 `protocolFamily: mraid` 交付模式下默认按 MRAID 2.0 产出。
+- **方向与尺寸适配**：
+  - Playables 与 Rewarded Playables 均支持 **竖屏（Portrait）** 与 **横屏（Landscape）** 全屏展示，无 `config.json` 或附属缩略图要求。
+  - 对于普通 MRAID 2.0 插屏，DT 文档建议可返回 `320x480` 或 `480x320` 标记并由 DT 居中缩放；对于现代响应式全屏 Playable，应使用 `width: 100%; height: 100%` 铺满视口，并同时监听 `window.resize` 与 MRAID 2.0 的 `sizeChange` 动态重排 UI。
+  - 对于 VAST **Playable End Card**，官方规定最小尺寸 `300x250`，且 HTML / iFrame 结束卡尺寸**不得超过** Bid Request 中传入的宽高。
 
 ---
 
 ## 4. SDK 接入、生命周期与商店跳转协议
 
-### 4.1 MRAID 2.0 协议契约
-DT Exchange 容器严格实现 **IAB MRAID 2.0** 标准（OpenRTB `banner.api: 5`）：
-1. **就绪等待（`loading` → `ready`）**：在 `mraid.getState() === 'loading'` 期间严禁提前调用其他 MRAID 方法；必须监听 `mraid.addEventListener('ready', ...)` 并在绑定后二次核查 `getState()` 防同步竞态。
-2. **可见性控制**：以 `mraid.isViewable()` 与 `viewableChange`（兼容监听 MRAID 3.0 `exposureChange` 与 `stateChange`）作为游戏启动、计时与音频开关的唯一权威依据。在 `state === 'hidden'` 或 `viewable === false` 时必须立即挂起渲染循环与全部音频输出。
-3. **商店跳转（CTA）**：玩家点击下载按钮时调用 **`mraid.open(storeUrl)`**，由 DT Exchange 容器拦截该调用、记录归因点击并拉起应用内商店页（iOS `SKStoreProductViewController` / Android Google Play）。
+### 4.1 MRAID 2.0 协议契约（基于 DT Exchange 一手文档 + IAB MRAID 2.0）
+DT Exchange OpenRTB 2.5 `API Frameworks Table` 列出的 API 框架为 `3`（MRAID-1）、`4`（ORMMA）、`5`（MRAID-2）、`7`（OMID-1），**不包含 MRAID 3.0（`6`）**，且《Rewarded Playables》明确指出 **MRAID 3.0 当前不受支持**。因此接入必须以标准 **MRAID 2.0** 为唯一基线：
 
-### 4.2 引擎无关：标准原生 HTML / JS 最小接入代码
+1. **就绪握手（`loading` → `ready`）**：检测 `window.mraid` 存在后，若 `mraid.getState() === 'loading'`，必须注册 `mraid.addEventListener('ready', onReady)` 并在注册后再次复核状态，避免同步竞态；在 `ready` 之前不得调用其他 MRAID 接口。
+2. **可见性与尺寸监听（纯 MRAID 2.0）**：
+   - 使用 `mraid.isViewable()`、`viewableChange` 与 `stateChange` 控制渲染循环启停与音频静音（`state === 'hidden'` 或 `viewable === false` 时立即暂停动画与声音）。
+   - 使用 `sizeChange` 与 `window.resize` 响应横竖屏及容器尺寸变化。
+   - **不要依赖 MRAID 3.0 专属事件**：DT Exchange 未承诺支持 `audioVolumeChange` 或 `exposureChange`，因此 `hostEvents.audioVolume` 为 `null`，创意应在 UI 内提供静音切换按钮并遵守首触前静音策略。
+3. **商店跳转与点击追踪（CTA）**：
+   - DT Exchange《MRAID 2.0》明确规定：**点击追踪 URL 是在触发 `mraid.open` 事件时由 SDK 上报的**（*"The click tracking URL is fired (triggers the JS click event) upon `mraid.open` event."*），由创意作者控制何时在用户交互后调用 `mraid.open(storeUrl)`。
+   - DT Exchange《Handling Click Events in iOS》同时确认了三种展示类创意的点击上报路径：MRAID 创意调用 `mraid.open()`；非 MRAID 纯 JS 创意可调用 `window.open()` / 更新 `window.location`；纯 HTML 创意可使用 `<a href="...">`。若 Bid Response 携带有效 `skadn.itunesitem`（及可选 Custom Product Page `ppid`），DT SDK 会在 iOS 侧拉起原生 `SKStoreProductViewController` 并后台追踪重定向链。
+
+### 4.2 引擎无关：标准 MRAID 2.0 原生 HTML / JS 最小接入代码
 
 ```html
 <!DOCTYPE html>
@@ -143,8 +194,8 @@ DT Exchange 容器严格实现 **IAB MRAID 2.0** 标准（OpenRTB `banner.api: 5
     name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
   />
-  <title>Playable Ad — DT Exchange / AdColony</title>
-  <!-- 必须保留：DT Exchange 容器在运行时拦截此相对路径注入 MRAID 2.0 桥接层 -->
+  <title>Playable Ad — DT Exchange (AdColony Legacy Compat)</title>
+  <!-- 按 IAB MRAID 2.0 规范声明，由 DT Exchange SDK WebView 容器拦截注入 window.mraid -->
   <script src="mraid.js"></script>
   <style>
     html, body {
@@ -156,7 +207,7 @@ DT Exchange 容器严格实现 **IAB MRAID 2.0** 标准（OpenRTB `banner.api: 5
       background: #111;
       touch-action: none;
     }
-    /* 顶部预留原生关闭按钮安全区，严禁自绘关闭按钮 */
+    /* 默认由 DT SDK 在右上角渲染原生关闭按钮，顶部预留安全区避免 UI 遮挡 */
     #hud-header {
       position: absolute;
       top: calc(env(safe-area-inset-top, 0px) + 56px);
@@ -200,14 +251,19 @@ DT Exchange 容器严格实现 **IAB MRAID 2.0** 标准（OpenRTB `banner.api: 5
 
       function applyLifecycle() {
         if (adVisible) {
-          // 启动或恢复玩法主循环（重置上一帧时间戳）
+          // 启动或恢复玩法主循环（重置上一帧 delta 时间戳）
         } else {
           // 暂停玩法主循环并静音全部音频
         }
         var allowAudio = adVisible && userInteracted;
-        void allowAudio; // 将 allowAudio 同步至音频管理器
+        void allowAudio; // 同步至音频管理器（MRAID 2.0 无 audioVolumeChange）
       }
 
+      function onViewportResize() {
+        // 根据 window.innerWidth / window.innerHeight 重排横竖屏布局
+      }
+
+      window.addEventListener('resize', onViewportResize);
       window.addEventListener('pointerdown', function () {
         userInteracted = true;
         applyLifecycle();
@@ -219,10 +275,8 @@ DT Exchange 容器严格实现 **IAB MRAID 2.0** 标准（OpenRTB `banner.api: 5
           applyLifecycle();
         };
         m.addEventListener('viewableChange', function (v) { syncViewable(v === true); });
-        m.addEventListener('exposureChange', function (pct) {
-          syncViewable(typeof pct === 'number' && pct > 0);
-        });
         m.addEventListener('stateChange', function () { syncViewable(m.isViewable()); });
+        m.addEventListener('sizeChange', onViewportResize);
         syncViewable(m.isViewable());
       }
 
@@ -242,7 +296,7 @@ DT Exchange 容器严格实现 **IAB MRAID 2.0** 标准（OpenRTB `banner.api: 5
           onReady();
         }
       } else {
-        // 本地双击 HTML 预览时，mraid.js 404 不阻塞后续脚本，自动走浏览器预览降级
+        // 本地浏览器直接预览时，无宿主容器对象也不阻塞后续脚本，平滑回退至 Page Visibility
         adVisible = document.visibilityState !== 'hidden';
         document.addEventListener('visibilitychange', function () {
           adVisible = document.visibilityState !== 'hidden';
@@ -253,8 +307,8 @@ DT Exchange 容器严格实现 **IAB MRAID 2.0** 标准（OpenRTB `banner.api: 5
 
       document.getElementById('cta-button').addEventListener('click', function () {
         var url = getTargetStoreUrl();
-        if (m && typeof m.open === 'function') {
-          m.open(url);
+        if (window.mraid && typeof window.mraid.open === 'function') {
+          window.mraid.open(url);
         } else {
           var popup = window.open(url, '_blank', 'noopener,noreferrer');
           if (popup) popup.opener = null;
@@ -270,56 +324,98 @@ DT Exchange 容器严格实现 **IAB MRAID 2.0** 标准（OpenRTB `banner.api: 5
 
 ## 5. 创意内容与交互投放准则
 
-### 5.1 原生关闭按钮延迟机制与 `useCustomClose` 禁忌
-- **DT SDK 原生关闭机制**：Digital Turbine Exchange SDK 默认由客户端原生层统一管理退出体验——在 **iOS** 上自动渲染右上角/左上角原生关闭按钮，在 **Android** 上同时启用原生关闭按钮与物理/手势返回键。
-  - 独立试玩插屏通常在展示 **2~5 秒** 后浮现关闭按钮；激励版位视流量主配置可能延迟至 **5~30 秒**，且 SDK 内置强制故障安全锁（Fail-Safe Close Logic），确保广告绝不会锁死用户。
-- **严禁调用 `mraid.useCustomClose(true)` 与严禁自绘假 `X`**：
-  - 虽然 MRAID 2.0 协议包含 `useCustomClose(true)` 接口，且早期富媒体文档曾提及可用其定制关闭时机，但在当前买量审核规范下，**严禁调用 `mraid.useCustomClose(true)` 隐藏系统关闭按钮**，也**严禁在游戏画面内绘制任何形态的关闭或跳过图标**。
-  - 若自绘关闭按钮，一旦触发 DT SDK 的 Fail-Safe 机制就会出现“双 `X` 重叠”或点击假 `X` 误触游戏引发客诉拒审。务必将画面顶部两侧至少 `56×56 CSS px` 留作无交互净空区。
+### 5.1 关闭按钮机制、`useCustomClose()` 与 Fail-Safe 兜底（重要勘误）
+Digital Turbine 官方文档对不同版位的关闭按钮机制有非常清晰且**明确支持 `mraid.useCustomClose()`** 的规定，按版位区分如下：
 
-### 5.2 音频与交互合规
-- **首次触摸前强制静音**：由于 DT Exchange 大部分流量来自重度/休闲手游内嵌版位，未发生真实用户点击前严禁播放声音；同时由于 MRAID 2.0 容器未必派发 3.0 的 `audioVolumeChange`，建议在游戏 UI 安全区边缘提供一个真实的音效静音切换小图标供玩家自主开关。
-- **禁止自动跳店**：仅响应玩家主动点击行为触发 `mraid.open(storeUrl)`，禁止倒计时结束自动打开商店。
+| 投放版位 | DT SDK 默认关闭机制 | 是否允许 `mraid.useCustomClose()` | DT SDK Fail-Safe 强制兜底 |
+| --- | --- | --- | --- |
+| **Interstitial Playables（插屏试玩）** | **2 秒**后显示原生 Close（iOS）或启用 Back 键（Android） | **允许**（文档建议：若使用 MRAID，可通过 `useCustomClose` 在 5 秒内/5 秒后展示自定义关闭按钮） | 检测到 `useCustomClose` 但未显示时，**15 秒**后强制弹出 Fail-Safe 关闭 |
+| **Rewarded Playables（激励试玩）** | **30 秒**后显示原生 Close（iOS）或启用 Back 键（Android），无倒计时器 | **允许**（DSP 可用 `useCustomClose` 在 <30 秒时展示自定义关闭按钮） | 检测到 `useCustomClose` 但未显示时，**30 秒**后强制弹出 Fail-Safe 关闭 |
+| **MRAID 2.0 通用插屏** | 右上角默认 **5 秒**（Display Interstitials 文档为 2 秒）后出现关闭按钮 | **允许**（`mraid-2.0` 文档明确：“DT supports `useCustomClose()` per MRAID 2.0 spec on all MRAID 2.0 inventory”） | iOS 右上角 **15 秒** / Android 返回键 **3 秒**（`display-interstitials` 文档） |
+| **VAST Video MRAID End Card（视频试玩结束卡）** | 视频结束后右上角出现 `x` 按钮（文档不同处记为 3 秒或 7 秒，无倒计时） | **允许**（DSP 提供 MRAID End Card 时可用 `useCustomClose`） | **15 秒**后叠加 Fail-Safe `x` 按钮 |
+| **Rewarded Videos（激励视频本体）** | 右上角显示倒计时，视频结束/最长 30 秒后显示关闭 | **明确警告禁止使用**（文档提示在 Rewarded Video 上自定义倒计时或调用 `useCustomClose()` 会引发异常） | 由 SDK 强制接管 |
+
+- **工程建议**：
+  - 若业务不需要自定义关闭时机，**不调用 `mraid.useCustomClose(true)`** 并将画面顶部两侧至少 `56×56 CSS px` 留作原生关闭按钮净空区，是最稳妥、跨下游 DSP 兼容性最高的做法；
+  - 若买方 DSP 要求控制关闭按钮出现时机，DT Exchange 允许调用 `mraid.useCustomClose(true)`，但创意**必须**在约定时间内渲染真实可见、可点击并调用 `mraid.close()` 的关闭控件，切勿只隐藏原生按钮却不提供退出入口（否则会触发 15s / 30s Fail-Safe 并影响流量质量评分）。
+
+### 5.2 禁止的创意属性、跳转合规与音频策略
+- **严禁未经用户触发的自动跳转 / 自动下载**：DT Exchange《Prohibited Creative Attributes and Content》与《Demand Content Guidelines》明确禁止：
+  - `Expandable (Automatic)`（OpenRTB `battr = 3`）
+  - `Pop (Over, Under, or Upon Exit)`（`battr = 8`）
+  - `Provocative or Suggestive Imagery`（`battr = 9`）
+  - `Shaky, Flashing, Flickering, Extreme Animation, Smileys`（`battr = 10`）
+  - **Auto-downloads / drive-by downloads without user initiation**
+  - **Redirects without user initiation**
+  - **Malware**
+  - *注意区分*：DT Exchange 提供名为 **Auto Store**（`bid.ext.autostore = 1`）的 iOS 端 OpenRTB 功能，由 DT SDK 在合法流量上通过 `SKStoreProductViewController` 自动拉起商店浮层；这属于 DSP 竞价响应层开关，**绝不意味着允许试玩 HTML 里的 JS 脚本自行自动重定向**。
+- **音频策略**：DT Exchange《Playables》页面本身未单列试玩静音条款，但 OpenRTB 2.5 发行商可通过 `battr: [1]` 屏蔽“自动播放音频广告”，且 DT Exchange Android/iOS SDK 均允许发行商按会话强制静音（`setMuteVideo(true)` / `muteAudio = YES`）。因此工程侧应保持**首次用户交互前默认静音**，并在画面角落提供音频开关按钮（对应 OpenRTB `attr: 15`），以最大化兼容所有发行商席位。
+- **引导手势（Tutorial Hand）**：DT Exchange 公开文档未对教学手指/引导动画做出明确限制或豁免，故标记为 `unknown`，具体创意过审尺度视投放所用的合作 DSP 审核政策而定。
 
 ---
 
 ## 6. 数据上报与事件埋点
 
-- DT Exchange / AdColony 遵循纯净 MRAID 2.0 接口，**没有向 WebView 暴露创意内关卡进度上报全局函数**。曝光（Impression）、可见时长与点击（Click-through）均由宿主 SDK 和外层 OpenRTB 竞价链路自动统计。
-- 在 Adseed 运行时中，`adcolony` 渠道直接复用标准 `mraid` Adapter，内部玩法事件（`ready`、`started`、`complete`、`retry`）保留在引擎诊断层，不向外发送网络请求。
+- **创意层无 DT 专属埋点 SDK**：DT Exchange 遵循标准 IAB MRAID 2.0，**未向 WebView 暴露关卡进度、试玩完成或重玩上报全局函数**。
+- **平台层统计口径（一手已验证）**：
+  - 展示类曝光（Impression）：DT Exchange 在广告至少有 **1 像素** 对用户可见时计一次曝光（`dt-exchange-demand`）。
+  - MRAID 点击（Click）：在创意调用 `mraid.open(...)` 时由 DT SDK 触发点击追踪 URL。
+  - Rewarded Playable 完成率：在用户关闭广告时由 DT SDK 发送完成事件，并在 DT Dynamic Reports 中计入 **Rewarded Completions** 与 **Completion Rate**。
+- **Adseed 运行时对接**：`adcolony` 渠道直接复用标准 `mraid` Adapter，引擎内部的 `ready` / `started` / `complete` / `retry` 信号仅用于本地/诊断记录，不额外向 DT 上报自定义 JS 埋点。
 
 ---
 
 ## 7. 预检规则、测试工具与工程踩坑
 
-### 7.1 静态预检器（Channel Validator）实现规则
-1. **头部宿主脚本必检**：HTML `<head>` 中必须匹配到 `<script src="mraid.js"></script>`（允许单双引号差异），同时确认该标签没有 `type="module"` 或 `async` 属性（确保同步阻塞点符合传统容器拦截预期），且 HTML 内不存在内联伪造 `window.mraid =` 赋值。
-2. **双阈值体积告警模型**：
-   - `bytes <= 2,097,152`（2 MB）：**Pass（最佳状态）**，全量兼容所有 DT Exchange 席位。
-   - `2,097,152 < bytes <= 5,242,880`（2 MB ~ 5 MB）：**Warning（黄色预警）**，提示“超出 Digital Turbine 官方推荐的 2 MB 最佳性能体积，部分严苛 DSP 席位可能拦截或影响慢网加载率”。
-   - `bytes > 5,242,880`（> 5 MB）：**Error（红色阻断）**。
-3. **API 合规扫描**：必须包含明文 `mraid` 与 `mraid.open`；禁止包含 `useCustomClose(true)`、`window.location.href` 强跳及任何外部 `http://` / `https://` 资源加载。
+### 7.1 静态预检器（Channel Validator）规则边界
+1. **MRAID 2.0 基础检查（Error 级，适用于 MRAID 模式）**：
+   - 检查 `<head>` 是否声明 `<script src="mraid.js"></script>`（不应附带 `type="module"` 或 `async`，且不得在 HTML 内联定义/覆盖 `window.mraid`）。
+   - 检查代码包含 `mraid` 与 `mraid.open` 调用入口。
+   - 禁止 `top.location` 等破坏宿主框架的顶层跳转写法。
+2. **单阈值 2 MB 体积告警（Warning 级，无硬阻断假规则）**：
+   - `bytes <= 2,097,152`（2 MB）：**Pass**，符合 Digital Turbine 官方推荐最佳性能体积。
+   - `bytes > 2,097,152`（> 2 MB）：**Warning**，提示“超出 Digital Turbine 官方推荐的 2 MB Playable / Playable End Card 体积，可能影响慢网加载表现或被下游 DSP 过滤；请核对目标 DSP 后台的硬性体积上限”。
+   - 不再把 5 MB 伪装为 DT Exchange 官方硬上限 Error，也不再把 `mraid.useCustomClose(true)` 误判为 Error（若检测到 `useCustomClose(true)`，仅可提示 Info/Warning 提醒开发者确认创意内已实现可点击的 `mraid.close()` 按钮，避免触发 15s / 30s Fail-Safe）。
+3. **明文 `http://` 提醒（Warning 级，非暴力字符串 Error）**：
+   - 扫描外链资源中的明文 `http://`（需排除 SVG XML 命名空间 `http://www.w3.org/2000/svg` 等非网络请求字面量），避免 iOS ATS 拦截。
 
-### 7.2 工程实践与踩坑总结
-1. **本地双击打开时的控制台 `ERR_FILE_NOT_FOUND (mraid.js)` 是正常现象**：
-   - 交付给买量或 QA 同学在电脑 Chrome 直接双击预览 `adcolony` 渠道包时，因为同目录下并不存在物理 `mraid.js` 文件，浏览器控制台会打印一条 `mraid.js` 加载失败记录。
-   - 切勿因此“好心”往同目录塞一个空文件或 mock 脚本！HTML 标准规定外部 `<script src="mraid.js">` 加载失败后仍会正常继续执行后续内联 `<script>`，此时 `window.mraid === undefined`，桥接代码会自动平滑切入本地浏览器回退模式（`BrowserFallbackPlayableCommands`），点击 CTA 正常新标签页打开商店链接。
-2. **如何在不伤画质的前提下压进 2 MB？**
-   - 2 MB 单 HTML 扣去引擎代码（约 150~300 KB）和 Base64 33.3% 编码开销后，留给图片与音效的原始字节预算约为 **1.25 MB ~ 1.35 MB**。实战最有效的三板斧是：① 全屏背景图改用 `MozJPEG / 有损 WebP (quality: 72)` 并将长边限制在 `1280px` 以内；② 砍掉内联 MP4 视频切片，改用轻量 Tween/粒子动画驱动交互反馈；③ BGM 裁剪为 8~12 秒单声道（Mono, 48~64 kbps）MP3 短循环。
+### 7.2 官方真机测试工具链
+1. **DT Exchange DSP Test App & Creative Tester（首选官方工具，需 DSP 凭据）**：
+   - 文档：`https://docs.digitalturbine.com/dt-ads-demand/dsp-test-app`
+   - 入口：`https://forest.digitalturbine.com/demand`（登录墙）
+   - 流程：在 Web Tool 的 **App Links** 下载 iOS / Android 版 **Demand Test App** → 在 **CREATIVE TESTER → + CREATE** 粘贴 HTML/MRAID `adm` 代码并添加 OpenRTB 扩展参数 → 保存生成二维码 → 用手机端 Demand Test App 扫码加载 Interstitial 或 Rewarded 广告，实测渲染、MRAID 动作、关闭按钮延迟、点击/曝光回调与 WebView 边距（Android 端支持通过 Chrome DevTools 远程调试）。
+2. **IAB Tech Lab 官方 Android MRAID Ad Tester（无 DSP 账号时的开源替代）**：
+   - 仓库：`https://github.com/InteractiveAdvertisingBureau/mraidadtester-android-mobileapp`
+   - 可在未持有 DT Demand 账号时，先行在 Android 真机验证标准 MRAID 2.0 `mraid.js` 注入与事件回调。
 
-### 7.3 提审前自检 Checklist
-- [ ] `<head>` 顶部已包含 `<script src="mraid.js"></script>`，且包内未混入任何 mock `mraid.js` 实现。
-- [ ] 单文件 `.html` 大小优先 ≤ 2 MB（重度项目绝对 ≤ 5 MB），离线环境零外部请求。
-- [ ] 未调用 `mraid.useCustomClose(true)`，画面顶部左右角落已留出 ≥ 56px 原生关闭按钮净空区且无自绘假 `X`。
-- [ ] 首次触摸前完全静音；模拟容器不可见（`viewableChange(false)` / `state === 'hidden'`）时声音与计时立即停止。
-- [ ] 横竖屏自由旋转布局正常，CTA 按钮调用 `mraid.open(storeUrl)` 正确区分 iOS（含 iPadOS）与 Android 链接。
+### 7.3 工程实践与常见踩坑
+1. **本地双击打开 `.html` 时控制台报 `mraid.js` 404 属正常现象**：本地目录没有实体 `mraid.js` 文件，浏览器加载失败后会继续执行后续内联脚本并平滑进入 `window.mraid == null` 的浏览器预览降级逻辑；切勿为了消除本地 404 而把 mock `mraid.js` 塞进交付包。
+2. **切勿把 MRAID 3.0 当成 DT Exchange 的可用基线**：尽管 OpenRTB 表的 `bid.ext.crtype` 注释中出现过 `MRAID 3.0` 字样，但《Rewarded Playables》明确写明 **MRAID 3.0 当前不支持**，且 OpenRTB `API Frameworks Table` 仅列出 `5`（MRAID-2）。生产代码务必确保仅靠 MRAID 2.0（`ready` / `viewableChange` / `stateChange` / `sizeChange` / `open`）即可完整闭环。
+3. **Playable 内部自带 End Card**：与部分由 SDK 拼接结束卡的渠道不同，DT Exchange 明确要求独立 Playable / Rewarded Playable 之后的结束卡必须做在试玩创意内部，不能假设 SDK 会在外部代为渲染结束卡。
 
 ---
 
 ## 8. 待确认边界与官方参考资料
 
-- **待与合作 DSP / AM 确认项**：
-  - 由于 DT Exchange 流量通过不同买方 DSP 接入，具体买方后台对 `adcolony` / DT Exchange 席位要求上传的是**完整单文件 HTML** 还是需要包装为 **OpenRTB MRAID Snippet**，以及当期账户配置的硬性字节门槛是 **2 MB** 还是 **5 MB**，首投前建议与所在 DSP 的 AM 核对确认。
-- **官方参考资料**：
-  - [Digital Turbine Developer Portal (DT Exchange & FairBid)](https://developer.digitalturbine.com/)
-  - [IAB Tech Lab — MRAID 2.0 Standard](https://iabtechlab.com/standards/mraid/)
+### 8.1 未公开 / 需向合作 DSP 或 AM 确认的边界项
+- **硬性最大体积与计费/统计字节口径**：DT Exchange 公开文档仅推荐 **2 MB**，未公布硬性上限字节数及具体计算口径（原始 `adm` 文本 vs gzip 传输字节 vs 含外链总大小）；硬上限由实际投放所使用的买方 DSP 后台或 AM 合同决定。
+- **买方 DSP 上传形态与文件名规则**：DT Exchange 本身只接收 OpenRTB 2.5 `adm` 标记，不公开广告主文件上传规范；实际交付是否接受单文件 `.html`、是否要求 ZIP 打包、以及文件名是否限制纯 ASCII 字符，须向所接入的 DSP / AM 确认。
+- **DT Demand Test App 登录权限**：官方 Creative Tester（`https://forest.digitalturbine.com/demand`）仅对已签约的 DT Exchange Demand Partner（DSP）开放登录，广告主直客通常需通过合作 DSP 协助生成测试二维码。
+- **Affle 接手 AdColony 后的独立规范动向**：2026 年 6 月 Affle 宣布收购 AdColony 旧 SDK 与商标资产后，`adcolony.com` 尚未发布独立 Playable / MRAID 开发者文档；若未来需要直投“AdColony, powered by Affle”独立 SDK 流量而非 DT Exchange，须向 Affle / 对应 DSP（Jampp、RevX、YouAppi）AM 索取最新一手创意文档。
+
+### 8.2 一手官方参考资料（均已直接抓取核验 HTTP 200）
+- [Digital Turbine Docs — DT Exchange Playables](https://docs.digitalturbine.com/dt-ads-demand/ad-creative-types/playables)
+- [Digital Turbine Docs — DT Exchange Rewarded Playables](https://docs.digitalturbine.com/dt-ads-demand/ad-creative-types/rewarded-playables)
+- [Digital Turbine Docs — DT Exchange MRAID 2.0](https://docs.digitalturbine.com/dt-ads-demand/ad-formats/mraid-2.0)
+- [Digital Turbine Docs — DT Exchange VAST and End Cards](https://docs.digitalturbine.com/dt-ads-demand/ad-formats/vast-and-end-cards)
+- [Digital Turbine Docs — Handling Click Events in iOS](https://docs.digitalturbine.com/dt-ads-demand/click-options/handling-click-events-in-ios)
+- [Digital Turbine Docs — Prohibited Creative Attributes and Content](https://docs.digitalturbine.com/dt-ads-demand/best-practices/prohibited-creative-attributes-and-content)
+- [Digital Turbine Docs — DT Exchange DSP Test App](https://docs.digitalturbine.com/dt-ads-demand/dsp-test-app)
+- [Digital Turbine Docs — DT Exchange OpenRTB 2.5 Specs](https://docs.digitalturbine.com/dt-ads-demand/dt-exchange-openrtb-2.5-specs)
+- [Digital Turbine Docs — Ad Types and Specification](https://docs.digitalturbine.com/dt-exchange/additional-resources/ad-types-and-specification)
+- [Digital Turbine Blog — DT Exchange x AdColony Merge is Now Complete (2024-01-11)](https://www.digitalturbine.com/blog/dt-exchange-x-adcolony-merge-is-now-complete)
+- [IAB Tech Lab — MRAID 2.0 Final Specification (PDF)](https://www.iab.com/wp-content/uploads/2015/08/IAB_MRAID_v2_FINAL.pdf)
+
+### 8.3 生命周期变更佐证参考
+- [GitHub — AdColony/AdColony-iOS-SDK（README 已标明 Deprecated 并指向 Digital Turbine）](https://github.com/AdColony/AdColony-iOS-SDK)
+- [PR Newswire — Affle Announces Strategic Acquisition of AdColony Technology Assets and Trademark from DT (2026-06-15)](https://www.prnewswire.com/news-releases/affle-announces-strategic-acquisition-of-adcolony-technology-assets-and-trademark-from-dt-302800408.html)
